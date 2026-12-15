@@ -1,10 +1,33 @@
 # ComidaYa · Reto 5 «Legado y comunicación» · Plan de trabajo del grupo
 
-> Grupo de 4 · trabajo 100 % asíncrono, sin reuniones · **entrega: viernes 18 de diciembre de 2026**.
-> Este README es para el equipo, **no es la entrega**. La entrega es el archivo [`entrega-grupo-N.md`](entrega-grupo-N.md): todos escribimos ahí, cada uno en sus secciones.
+> Grupo de 4.
+> Este README es para el equipo, **no es la entrega**. La entrega es el archivo [`entrega-grupo-N.md`](entrega-grupo-N.md).
 > Las rutas como `src/...` o `docs/...` se refieren al proyecto **comidaya** del curso (este repo no incluye su código).
 
-## ▶ Empieza aquí
+## 🗳️ Dos formas de trabajo (se decide en la reunión del miércoles)
+
+Hasta el miércoles, cada uno analiza el proyecto. En la reunión elegimos una de estas dos opciones:
+
+- **Opción 1 · Todos llenamos todo y nos juntamos a corregir.** Cada uno resuelve el proyecto completo por su cuenta. Luego nos reunimos, comparamos y armamos una sola entrega con lo mejor de cada uno.
+- **Opción 2 · Nos repartimos las secciones y juntamos todo.** Cada uno escribe solo sus secciones del mismo documento y Git las une. **Es la que detalla el resto de este README.**
+
+| | Opción 1 · Todos llenamos todo | Opción 2 · Nos repartimos secciones |
+|---|---|---|
+| **Trabajo por persona** | El documento completo: diagnóstico, incidentes, propuesta, ADR, C4 y riesgos | Solo sus secciones (entre 15 % y 40 % de la nota) |
+| **Tiempo total del grupo** | Alto: el trabajo se hace cuatro veces, más la reunión para juntarlo | Bajo: cada parte se hace una vez |
+| **Diagnóstico (30 %, se califica por cobertura y precisión)** | Cuatro búsquedas independientes: más problemas encontrados y se pueden cruzar para descartar los que no tengan evidencia | Una sola persona busca; lo que no vea, no entra |
+| **Propuesta, ADR y C4** | Elegimos la mejor de cuatro. Conviene tomar la propuesta, los ADR y el C4 de la misma persona para que los nombres coincidan | Una sola versión. La coherencia depende de que C use los nombres de B |
+| **Si alguien no entrega a tiempo** | No pasa nada: quedan las versiones de los demás | Su sección queda vacía y otro tiene que cubrirla |
+| **Dependencias mientras se trabaja** | Ninguna: cada uno avanza solo | Tres, pequeñas y con alternativa (ver §3) |
+| **Reuniones** | Una larga, para comparar, corregir y elegir | No hace falta ninguna: se junta con pull requests |
+| **Qué aprende cada uno** | Todo el reto | Sobre todo su parte |
+| **Cómo se usa este repo** | Cada uno escribe su versión en su rama; después se elige y se pasa lo mejor a `entrega-grupo-N.md` | Como explica el resto de este README |
+
+En las dos opciones la entrega es la misma: un solo `entrega-grupo-N.md`, con los cuatro roles y quién escribió cada sección en la portada (📌 plantilla).
+
+---
+
+## ▶ Opción 2: empieza aquí
 
 **Hay un solo documento, [`entrega-grupo-N.md`](entrega-grupo-N.md), y cada persona escribe secciones completas de él**, en su propia rama. Nadie edita las secciones de otro.
 
@@ -15,35 +38,11 @@
 | **C** | Documentador/a | 5. Diagrama C4 | `c-c4` | 15 % | Solo al final: ajustar nombres del C4 a lo que escribió B |
 | **D** | Abogado/a del diablo | 2. Incidentes, 6. Riesgos y la revisión final | `d-incidentes-riesgos` | 15 % | Una columna de la sección 2 usa los IDs del diagnóstico de A |
 
-Decidan en el grupo quién es A, B, C y D. **B tiene la parte más pesada (40 %)**: conviene que sea quien tenga más tiempo esta semana.
+Decidan en el grupo quién es A, B, C y D. **B tiene la parte más pesada (40 %)**: conviene que sea quien tenga más tiempo disponible.
 
 **Dos secciones no son tareas de nadie:**
 - **0. Portada:** la completa quien coordina el grupo cuando se defina quién es A, B, C y D (número de grupo, nombres y secciones de cada uno).
 - **7. Fuentes:** tiene un subtítulo por sección. Cada persona anota, **solo bajo los subtítulos de sus secciones**, qué fuentes usó y para qué usó IA (o «no usamos IA»).
-
-```mermaid
-flowchart LR
-  A(["A · Analista"]):::persona --> S1["1. Diagnóstico"]:::seccion
-  B(["B · Arquitecto/a"]):::persona --> S3["3. Propuesta"]:::seccion
-  B --> S4["4. ADR"]:::seccion
-  C(["C · Documentador/a"]):::persona --> S5["5. Diagrama C4"]:::seccion
-  D(["D · Abogado/a del diablo"]):::persona --> S2["2. Incidentes → causas"]:::seccion
-  D --> S6["6. Riesgos"]:::seccion
-  K(["Quien coordina"]):::persona --> S0["0. Portada"]:::seccion
-  T(["Cada uno, sus fuentes"]):::persona --> S7["7. Fuentes"]:::seccion
-
-  S1 -. "IDs D-xx" .-> S2
-  S3 -. "nombres de componentes" .-> S5
-  S3 -. "se lee para los riesgos" .-> S6
-
-  S0 & S1 & S2 & S3 & S4 & S5 & S6 & S7 --> M["Pull requests<br/>a main"]:::final --> E(["entrega-grupo-N.md<br/>viernes 18"]):::final
-
-  classDef persona fill:#eeedfe,stroke:#534ab7,color:#26215c
-  classDef seccion fill:#e6f1fb,stroke:#185fa5,color:#042c53
-  classDef final fill:#185fa5,stroke:#042c53,color:#ffffff
-```
-
-Las flechas sólidas dicen quién escribe qué. Las punteadas son las únicas tres cosas que una sección toma de otra (ver §3).
 
 ### Cómo trabajar (una rama por persona)
 
@@ -154,7 +153,7 @@ En la portada, A figura como Analista con la sección 1, y D con las secciones 2
 
 Nadie más depende de nadie. A y B pueden empezar ya.
 
-**Una sola regla de coordinación:** cuando termines tu sección, junta tu rama a `main` y avisa en el grupo («✅ sección 1 lista»). El viernes, D revisa `main` con el checklist (§6) y se entrega lo que haya.
+**Una sola regla de coordinación:** cuando termines tu sección, junta tu rama a `main` y avisa en el grupo («✅ sección 1 lista»). Antes de entregar, D revisa `main` con el checklist (§6).
 
 ---
 
