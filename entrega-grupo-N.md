@@ -14,7 +14,7 @@ Dueño de la portada: quien coordina el grupo. Se completa cuando se defina qui�
 |---|---|
 | Grupo | N |
 | Reto | 5 · «Los restaurantes con POS y la app de repartidores» · Legado y comunicación (S7–S8) |
-| Fecha de entrega | 2026-12-18 |
+| Fecha de entrega | 2026-12-20 |
 
 **Integrantes y autoría.** Quién escribió cada sección (puede ser más de una persona por sección).
 
