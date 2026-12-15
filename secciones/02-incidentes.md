@@ -1,9 +1,10 @@
 ## 2. Relación incidentes → causas
 
 <!--
-P4 llena "Cómo se reproduce" el martes 15 (pasos exactos: curl, Postman, cambios en simuladores).
-P1 llena "Lo explica" el jueves 17 con los IDs de la sección 1.
-Si no se logra explicar: "no explicado" y qué intentaron.
+Responsable: D (Abogado/a del diablo).
+"Cómo se reproduce": se puede llenar desde el principio (pasos exactos con curl, Postman o cambios en los simuladores).
+"Lo explica": los IDs D-xx de la sección 1. Si A todavía no terminó, usa lo que haya y completa después.
+Si un incidente no se logra explicar: "no explicado" y qué intentaron.
 -->
 
 | Incidente | Lo explica | Cómo se reproduce (pasos o petición) |
