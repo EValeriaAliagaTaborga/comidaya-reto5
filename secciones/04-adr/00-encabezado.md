@@ -1,3 +1,3 @@
 ## 4. Decisiones (ADR)
 
-<!-- Responsable: P2. P1 aporta el contexto del POS para el ADR-001. Plazo: jueves 17. -->
+<!-- Dueño de la sección: P2 (Arquitecto/a). ADR-001 lo escribe P1 y lo revisa P2; ADR-002 lo escribe P2. Plazo: jueves 17. -->

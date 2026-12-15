@@ -2,7 +2,7 @@
 // Uso: node unir.mjs            (o: node unir.mjs 3   para el grupo 3)
 //
 // - Recorre secciones/ en orden alfabético (carpetas incluidas).
-// - Quita los comentarios <!-- ... --> (las notas para el equipo).
+// - Quita los comentarios <!-- ... --> y los bloques "> 🤝 Acuerdos" (notas para el equipo).
 // - Los archivos que empiezan con "filas-" se pegan sin línea en blanco,
 //   para que sigan siendo parte de la tabla anterior.
 // - Avisa si quedan textos pendientes como [P1 · escribir aquí] o marcas [P1].
@@ -29,6 +29,7 @@ for (const ruta of archivos(raiz)) {
   const texto = readFileSync(ruta, 'utf8')
     .replace(/\r\n/g, '\n')
     .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^> 🤝[^\n]*(\n>[^\n]*)*/gm, '') // bloques de acuerdos del equipo
     .trim();
   if (!texto) continue;
   const esFila = basename(ruta).startsWith('filas-');

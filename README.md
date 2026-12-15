@@ -51,27 +51,27 @@ Para ver cómo queda, usa la pestaña **Preview** mientras editas.
 | Archivo | Qué escribes | Para cuándo |
 |---|---|---|
 | [`secciones/01-diagnostico/filas-1-p1.md`](secciones/01-diagnostico/filas-1-p1.md) | Tus filas del diagnóstico (D-01 a D-09), una por problema del POS. Pistas en la §5 de este README | Mar 15 |
-| [`secciones/03-propuesta/31-acl-pos.md`](secciones/03-propuesta/31-acl-pos.md) | 3.1 Capa anticorrupción para el POS | Mié 16 |
+| [`secciones/03-propuesta/31-acl-pos.md`](secciones/03-propuesta/31-acl-pos.md) | **Primero, los «Acuerdos» de arriba del archivo** (2–3 líneas: qué expone la ACL y cómo se envía la comanda). Después, 3.1 Capa anticorrupción para el POS | Mié 16 |
 | [`secciones/03-propuesta/32-strangler.md`](secciones/03-propuesta/32-strangler.md) | 3.2 Plan Strangler (tabla de fases) | Mié 16 |
 | [`secciones/02-incidentes.md`](secciones/02-incidentes.md) | Solo la columna **«Lo explica»**: qué filas D-xx explican cada incidente | Jue 17 |
-| [`secciones/04-adr/adr-001.md`](secciones/04-adr/adr-001.md) | No lo editas: le pasas a P2 el contexto del POS (por el grupo o en un comentario) | Jue 17 |
+| [`secciones/04-adr/adr-001.md`](secciones/04-adr/adr-001.md) | ADR-001 · integración con el POS legado. P2 lo revisa con un comentario | Jue 17 |
 
 ### P2 · Arquitecto/a · tema: comunicación al confirmar un pedido
 
 | Archivo | Qué escribes | Para cuándo |
 |---|---|---|
 | [`secciones/01-diagnostico/filas-2-p2.md`](secciones/01-diagnostico/filas-2-p2.md) | Tus filas del diagnóstico (D-10 a D-19). Pistas en la §5 | Mar 15 |
-| [`secciones/03-propuesta/33-eventos.md`](secciones/03-propuesta/33-eventos.md) | 3.3 Catálogo de eventos (mínimo 5) y tabla síncrono/asíncrono | Mié 16 |
-| [`secciones/04-adr/adr-001.md`](secciones/04-adr/adr-001.md) | ADR-001 · integración con el POS (con el contexto que te pasa P1) | Jue 17 |
+| [`secciones/03-propuesta/33-eventos.md`](secciones/03-propuesta/33-eventos.md) | **Primero, los «Acuerdos» de arriba del archivo** (2–3 líneas: si hay cola o bus de eventos, cuál, y la lista de nombres de eventos). Después, 3.3 Catálogo de eventos (mínimo 5) y tabla síncrono/asíncrono | Mié 16 |
 | [`secciones/04-adr/adr-002.md`](secciones/04-adr/adr-002.md) | ADR-002 · comunicación al confirmar un pedido | Jue 17 |
+| [`secciones/04-adr/adr-001.md`](secciones/04-adr/adr-001.md) | No lo escribes: lo escribe P1. Tú lo revisas con un comentario en su commit, como dueño de la sección 4 | Jue 17 |
 
 ### P3 · Documentador/a · tema: contratos y app de repartidores
 
 | Archivo | Qué escribes | Para cuándo |
 |---|---|---|
 | [`secciones/01-diagnostico/filas-3-p3.md`](secciones/01-diagnostico/filas-3-p3.md) | Tus filas del diagnóstico (D-20 a D-29). Pistas en la §5 | Mar 15 |
-| [`secciones/03-propuesta/34-contratos.md`](secciones/03-propuesta/34-contratos.md) | 3.4 Contratos: API para repartidores y seguimiento en tiempo real | Mié 16 |
-| [`secciones/05-c4.md`](secciones/05-c4.md) | Los 3 diagramas C4 (Mermaid) y sus tablas. Contexto y contenedores el miércoles, componentes el jueves | Mié 16 – Jue 17 |
+| [`secciones/03-propuesta/34-contratos.md`](secciones/03-propuesta/34-contratos.md) | 3.4 Contratos: API para repartidores y seguimiento en tiempo real. Si el seguimiento usa eventos, usa los nombres de los «Acuerdos» de P2 en la 3.3 | Mié 16 |
+| [`secciones/05-c4.md`](secciones/05-c4.md) | Los 3 diagramas C4 (Mermaid) y sus tablas. Contexto y contenedores el miércoles, componentes el jueves. Dibuja la ACL y la cola o bus según los «Acuerdos» de la 3.1 y la 3.3, sin esperar a que esas secciones estén terminadas | Mié 16 – Jue 17 |
 
 ### P4 · Abogado/a del diablo e integrador/a · tema: verificación
 
@@ -141,8 +141,8 @@ El script avisa qué líneas siguen pendientes (`[P1 · escribir aquí]`, filas 
 
 | Persona | Rol de la plantilla | Tema | Diagnóstico (filas) | Escribe | Revisa a |
 |---|---|---|---|---|---|
-| **P1** | Analista (consolida 1 y 2) | POS legado | D-01 … D-09 | 3.1 ACL, 3.2 Strangler, borrador ADR-001, INC-02/15 en sección 2 | P2 |
-| **P2** | Arquitecto/a (dueño de la sección 4) | Comunicación al confirmar pedido | D-10 … D-19 | 3.3 Catálogo de eventos, ADR-002, versión final de ADR-001 y 002, INC-07 | P3 |
+| **P1** | Analista (consolida 1 y 2) | POS legado | D-01 … D-09 | 3.1 ACL, 3.2 Strangler, ADR-001, INC-02/15 en sección 2 | P2 |
+| **P2** | Arquitecto/a (dueño de la sección 4) | Comunicación al confirmar pedido | D-10 … D-19 | 3.3 Catálogo de eventos, ADR-002, revisión del ADR-001, INC-07 | P3 |
 | **P3** | Documentador/a (dueño de la sección 5) | Contratos y consumidores externos | D-20 … D-29 | 3.4 Contratos, C4 (5.1, 5.2, 5.3) en Mermaid, INC-20/27 | P4 |
 | **P4** | Abogado/a del diablo + integrador/a | Verificación y riesgos | D-30 … (lo que encuentre al reproducir) | Sección 6, 7, portada, columna "Cómo se reproduce" de la sección 2, ensamblado final y control de calidad | P1 |
 
@@ -164,7 +164,26 @@ Cada uno **diagnostica y propone sobre el mismo tema**. Así quien escribe la pr
 
 **4. P4 verifica y no tiene tema propio (💡).** Un problema inventado o sin evidencia resta, y la precisión es una de las dos cosas con las que se mide el diagnóstico. El rol de Abogado/a del diablo consiste justamente en buscar fallas en lo que proponen los demás. Por eso P4 reproduce los incidentes (la regla 1 dice que «se reproducen los incidentes»), revisa las filas de los demás y escribe los riesgos. También arma la entrega, porque es quien lee todo.
 
-**5. Dos casos que cruzan roles.** El ADR-001 trata del POS (tema de P1), pero lo escribe P2 porque la sección 4 es del Arquitecto; P1 le pasa el contexto. La sección 2 la comparten P4 (cómo se reproduce cada incidente) y P1 (qué filas lo explican), en días distintos para no chocar. La plantilla permite varias personas por sección siempre que la portada diga quién escribió qué.
+**5. Dos casos que cruzan roles.** El ADR-001 trata del POS, así que lo escribe P1, que es quien diagnosticó y propuso esa parte; P2 lo revisa como dueño de la sección 4 (Arquitecto/a). Si lo escribiera P2, tendría que esperar a que P1 le pase el contexto. La portada debe decir que el ADR-001 lo escribió P1. La sección 2 la comparten P4 (cómo se reproduce cada incidente) y P1 (qué filas lo explican), en días distintos para no chocar. La plantilla permite varias personas por sección siempre que la portada diga quién escribió qué.
+
+### Qué depende de qué (y cómo lo evitamos sin reuniones)
+
+Casi todo se puede hacer por separado: el diagnóstico, la reproducción de incidentes, la 3.1, la 3.2, la 3.3, los dos ADR y la 3.4 parten cada uno del trabajo de la misma persona. Estas son las dependencias que quedan:
+
+| Quién necesita | Qué necesita | De quién | Cómo lo resolvemos |
+|---|---|---|---|
+| P3 · C4 | Saber qué expone la ACL del POS y si hay cola o bus de eventos, porque el nivel de componentes los dibuja | P1 y P2 | **Acuerdos del miércoles** (abajo). P3 dibuja con ellos sin esperar el texto completo; el jueves lee la 3.1 y la 3.3 antes de los componentes |
+| P3 · 3.4 | Los nombres de los eventos, si el seguimiento en tiempo real se apoya en ellos | P2 | Los mismos acuerdos de la 3.3 |
+| P1 y P2 | Decir lo mismo sobre la comanda al POS, que hoy es síncrona y causa INC-15 (es parte de la ACL y también de los eventos al confirmar) | Entre los dos | P1 lo fija en los acuerdos de la 3.1; P2 lo usa en la 3.3 y en el ADR-002 |
+| P1 · sección 2 | Las filas de todos y las reproducciones de P4 | Todos | Calendario: todo eso queda listo el martes y P1 llena la sección 2 el jueves |
+| P4 · revisión, riesgos y entrega | Diagnóstico y propuesta terminados | Todos | Calendario; si alguien se atrasa, P4 trabaja con lo que haya y avisa en el grupo |
+
+**Acuerdos del miércoles.** Son 2 o 3 líneas que se escriben **antes** que el resto de la sección, en un bloque «Acuerdos» que ya está arriba de cada archivo:
+
+- P1, en [`31-acl-pos.md`](secciones/03-propuesta/31-acl-pos.md): qué modelo expone la ACL hacia ComidaYa (por ejemplo, plato con id propio, nombre, precio decimal y disponible) y si la comanda al POS pasa a enviarse de forma asíncrona.
+- P2, en [`33-eventos.md`](secciones/03-propuesta/33-eventos.md): si habrá cola o bus de eventos y cuál, y la lista de nombres de eventos.
+
+Si al escribir el resto cambian de idea, actualizan el bloque y avisan en el grupo. El bloque se ve en GitHub (empieza con 🤝) pero el script lo quita: no sale en la entrega.
 
 **Otros acuerdos**
 - Los rangos de ID (D-01…, D-10…, D-20…, D-30…) evitan que dos personas usen el mismo número; P4 renumera D-01…D-nn al final.
@@ -181,8 +200,8 @@ Cada uno **diagnostica y propone sobre el mismo tema**. Así quien escribe la pr
 |---|---|---|---|---|---|
 | **Lun 14** | 30 min | Leer este plan + ficha del reto 5 + mirar `ejemplo-entrega.md` | igual | igual | Confirmar que los 4 tienen acceso de escritura al repo; instalar y levantar ComidaYa |
 | **Mar 15** | 1,5 h | Filas D-01… a partir de las pistas §5 (leer el código y confirmar línea) | Filas D-10… | Filas D-20… | Reproducir INC-02, 07, 15, 20, 27 con los simuladores; anotar pasos y resultados en `02-incidentes.md` |
-| **Mié 16** | 1,5 h | 3.1 ACL + 3.2 Strangler | 3.3 Catálogo de eventos | 3.4 Contratos + C4 nivel 1 y 2 | Revisar (comentarios en los commits) las filas de P1–P3: ¿la línea existe?, ¿es de nuestra zona? Empezar sección 6 |
-| **Jue 17** | 1,5 h | Resolver comentarios + sección 2 (unir con lo que reprodujo P4) + contexto del ADR-001 | ADR-001 y ADR-002 | C4 nivel 3 (componentes) y tablas de elementos | Sección 6 (≥ 3 riesgos) y 7; leer 3.1–3.4 buscando huecos y contradicciones |
+| **Mié 16** | 1,5 h | **Acuerdos de la 3.1 (lo primero)** + 3.1 ACL + 3.2 Strangler | **Acuerdos de la 3.3 (lo primero)** + 3.3 Catálogo de eventos | 3.4 Contratos + C4 nivel 1 y 2 (con los acuerdos de P1 y P2) | Revisar (comentarios en los commits) las filas de P1–P3: ¿la línea existe?, ¿es de nuestra zona? Empezar sección 6 |
+| **Jue 17** | 1,5 h | Resolver comentarios + sección 2 (unir con lo que reprodujo P4) + ADR-001 | ADR-002 + revisar el ADR-001 de P1 | Leer 3.1 y 3.3, luego C4 nivel 3 (componentes) y tablas de elementos | Sección 6 (≥ 3 riesgos) y 7; leer 3.1–3.4 buscando huecos y contradicciones |
 | **Vie 18** | 30–45 min | Leer el documento completo y dar "OK" antes de las 20:00 | igual | igual | Renumerar D-xx, quitar marcas `[P1]`…, correr `node unir.mjs N`, pasar el checklist §7 y **entregar** el `.md` |
 
 **Un solo punto de control:** el miércoles en la noche todo el diagnóstico debe estar en el repo, porque de él dependen la propuesta, los ADR y el C4. Si alguien no llega, P4 lo avisa en el grupo y se sigue con lo que hay.
@@ -247,6 +266,7 @@ Cada punto sale de un requisito 📌 (plantilla, reglas de los retos o ficha del
 - [ ] 3.3 tiene ≥ 5 eventos con: nombre, publicador, suscriptores, datos, qué pasa si falla un consumidor; y separa comandos/consultas síncronas de eventos.
 - [ ] 3.4 define versión de la API, qué expone y qué no, cómo evoluciona, y mecanismo de seguimiento justificado.
 - [ ] 3.2 incluye tests de caracterización y feature toggles para volver atrás, en fases, para los tres puntos que usan el POS.
+- [ ] La 3.1, la 3.3, la 3.4, los ADR y el C4 usan los mismos nombres (ACL, cola o bus, eventos) y dicen lo mismo sobre la comanda al POS.
 - [ ] ADR-001 y ADR-002 con contexto (refs a D-xx/INC-xx), ≥ 2-3 opciones, decisión, gana/paga/riesgos.
 - [ ] C4 de la arquitectura **propuesta**, los tres niveles se dibujan bien en GitHub / mermaid.live, cada uno con su tabla de elementos; componentes incluyen ACL, bus/cola, publicadores/suscriptores y API versionada.
 - [ ] ≥ 3 riesgos con probabilidad/impacto y mitigación.
