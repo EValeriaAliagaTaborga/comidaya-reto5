@@ -1,21 +1,25 @@
 # ComidaYa · Reto 5 «Legado y comunicación» · Plan de trabajo del grupo
 
 > Grupo de 4 · trabajo 100 % asíncrono, sin reuniones · **entrega: viernes 18 de diciembre de 2026**.
-> Este README es para el equipo, **no es la entrega**. La entrega se arma con `node unir.mjs` a partir de la carpeta `secciones/`.
+> Este README es para el equipo, **no es la entrega**. La entrega es el archivo [`entrega-grupo-N.md`](entrega-grupo-N.md): todos escribimos ahí, cada uno en sus secciones.
 > Las rutas como `src/...` o `docs/...` se refieren al proyecto **comidaya** del curso (este repo no incluye su código).
 
 ## ▶ Empieza aquí
 
-**Cada persona escribe secciones completas del documento.** Cada sección es un archivo, y cada archivo tiene un solo dueño. Nadie toca el archivo de otro.
+**Hay un solo documento, [`entrega-grupo-N.md`](entrega-grupo-N.md), y cada persona escribe secciones completas de él**, en su propia rama. Nadie edita las secciones de otro.
 
-| Persona | Rol (lo pide la plantilla) | Escribe | Peso en la nota | Necesita de otro |
-|---|---|---|---|---|
-| **A** | Analista | [`01-diagnostico.md`](secciones/01-diagnostico.md) | 30 % | Nada |
-| **B** | Arquitecto/a | [`03-propuesta.md`](secciones/03-propuesta.md) y [`04-adr.md`](secciones/04-adr.md) | 40 % | Nada obligatorio. Le sirve leer el diagnóstico de A |
-| **C** | Documentador/a | [`05-c4.md`](secciones/05-c4.md) y [`00-portada.md`](secciones/00-portada.md) | 15 % | Solo al final: ajustar nombres del C4 a lo que escribió B |
-| **D** | Abogado/a del diablo | [`02-incidentes.md`](secciones/02-incidentes.md), [`06-riesgos.md`](secciones/06-riesgos.md), [`07-fuentes.md`](secciones/07-fuentes.md) y armar la entrega | 15 % | Una columna de la sección 2 usa los IDs del diagnóstico de A |
+| Persona | Rol (lo pide la plantilla) | Escribe | Rama | Peso en la nota | Necesita de otro |
+|---|---|---|---|---|---|
+| **A** | Analista | 1. Diagnóstico | `a-diagnostico` | 30 % | Nada |
+| **B** | Arquitecto/a | 3. Propuesta y 4. ADR | `b-propuesta-adr` | 40 % | Nada obligatorio. Le sirve leer el diagnóstico de A |
+| **C** | Documentador/a | 5. Diagrama C4 | `c-c4` | 15 % | Solo al final: ajustar nombres del C4 a lo que escribió B |
+| **D** | Abogado/a del diablo | 2. Incidentes, 6. Riesgos y la revisión final | `d-incidentes-riesgos` | 15 % | Una columna de la sección 2 usa los IDs del diagnóstico de A |
 
 Decidan en el grupo quién es A, B, C y D. **B tiene la parte más pesada (40 %)**: conviene que sea quien tenga más tiempo esta semana.
+
+**Dos secciones no son tareas de nadie:**
+- **0. Portada:** la completa quien coordina el grupo cuando se defina quién es A, B, C y D (número de grupo, nombres y secciones de cada uno).
+- **7. Fuentes:** tiene un subtítulo por sección. Cada persona anota, **solo bajo los subtítulos de sus secciones**, qué fuentes usó y para qué usó IA (o «no usamos IA»).
 
 ```mermaid
 flowchart LR
@@ -23,16 +27,16 @@ flowchart LR
   B(["B · Arquitecto/a"]):::persona --> S3["3. Propuesta"]:::seccion
   B --> S4["4. ADR"]:::seccion
   C(["C · Documentador/a"]):::persona --> S5["5. Diagrama C4"]:::seccion
-  C --> S0["0. Portada"]:::seccion
   D(["D · Abogado/a del diablo"]):::persona --> S2["2. Incidentes → causas"]:::seccion
   D --> S6["6. Riesgos"]:::seccion
-  D --> S7["7. Fuentes"]:::seccion
+  K(["Quien coordina"]):::persona --> S0["0. Portada"]:::seccion
+  T(["Cada uno, sus fuentes"]):::persona --> S7["7. Fuentes"]:::seccion
 
   S1 -. "IDs D-xx" .-> S2
   S3 -. "nombres de componentes" .-> S5
   S3 -. "se lee para los riesgos" .-> S6
 
-  S0 & S1 & S2 & S3 & S4 & S5 & S6 & S7 --> U["D une todo con<br/>node unir.mjs"]:::final --> E(["Entrega · viernes 18"]):::final
+  S0 & S1 & S2 & S3 & S4 & S5 & S6 & S7 --> M["Pull requests<br/>a main"]:::final --> E(["entrega-grupo-N.md<br/>viernes 18"]):::final
 
   classDef persona fill:#eeedfe,stroke:#534ab7,color:#26215c
   classDef seccion fill:#e6f1fb,stroke:#185fa5,color:#042c53
@@ -41,15 +45,38 @@ flowchart LR
 
 Las flechas sólidas dicen quién escribe qué. Las punteadas son las únicas tres cosas que una sección toma de otra (ver §3).
 
-### Cómo editar tu archivo (desde el navegador, sin instalar nada)
+### Cómo trabajar (una rama por persona)
 
-1. Haz clic en tu archivo (en la tabla de arriba).
-2. Haz clic en el lápiz ✏️ (arriba a la derecha).
-3. Reemplaza los textos entre corchetes, por ejemplo `[escribir aquí]`, y llena las celdas vacías de las tablas (entre los `|`). Puedes agregar o borrar filas.
-4. Lo que está entre `<!--` y `-->` son instrucciones para ti: déjalas, no salen en la entrega.
-5. Botón verde **Commit changes** → escribe algo como `A: diagnóstico POS` → **Commit changes**. Listo.
+**Una sola vez, al empezar** (cambia `a-diagnostico` por tu rama):
 
-Para ver cómo queda, usa la pestaña **Preview** mientras editas.
+```
+git clone https://github.com/EValeriaAliagaTaborga/comidaya-reto5.git
+cd comidaya-reto5
+git switch -c a-diagnostico
+```
+
+**Cada vez que avances:**
+
+```
+git pull origin main                 # trae lo que los demás ya juntaron
+# edita entrega-grupo-N.md, solo tus secciones
+git add entrega-grupo-N.md
+git commit -m "A: diagnóstico POS"
+git push -u origin a-diagnostico     # después del primero basta con: git push
+```
+
+**Para juntar tu trabajo:** en GitHub, **Compare & pull request** → **Create pull request** → **Merge pull request**. Lo hace cada uno con su propia rama, sin esperar revisión. Puedes juntar varias veces durante la semana: después de cada merge sigue en tu misma rama.
+
+**Reglas para que Git una todo solo, sin conflictos:**
+1. **Edita solo tus secciones**, incluidos tus subtítulos de la sección 7.
+2. **No borres las líneas `---` ni las líneas en blanco entre secciones.** Son las que separan tu parte de la de otro.
+3. **Para agregar filas a tu tabla**, escríbelas debajo de su última fila.
+4. Lo que está entre `<!--` y `-->` son instrucciones para el equipo: GitHub no las muestra. Se borran al final (checklist, §6).
+5. Haz `git pull origin main` seguido: así tienes lo de los demás y los cambios se mantienen pequeños.
+
+**Si aparece un conflicto** (Git dice `CONFLICT` al hacer `git pull`): abre el archivo, busca las marcas `<<<<<<<`, `=======` y `>>>>>>>`, deja **las dos partes** (la tuya y la del otro), borra las marcas, y luego `git add entrega-grupo-N.md` y `git commit`. Si no sabes cuál es cuál, pregunta en el grupo antes de borrar nada.
+
+Para ver cómo queda el documento, ábrelo en GitHub: los diagramas Mermaid se ven dibujados. Para probarlos rápido, <https://mermaid.live>.
 
 ---
 
@@ -68,10 +95,11 @@ Para ver cómo queda, usa la pestaña **Preview** mientras editas.
 | Decir **quién escribió cada sección** | 📌 | `docs/entrega/plantilla-entrega.md:19`, que además permite «más de una persona por sección» |
 | Cada problema con `archivo:línea`; un problema inventado o sin evidencia **resta** | 📌 | `docs/retos/README.md` (reglas 4 y 6) y `docs/entrega/plantilla-entrega.md:34,45` |
 | Solo cuentan los problemas de **nuestra zona** (reto 5) | 📌 | `docs/retos/README.md` (regla 3) |
-| Decir en la sección 7 **para qué** usamos IA | 📌 | `docs/retos/README.md` (regla 6) |
+| Decir en la sección 7 **para qué** usamos IA | 📌 | `docs/retos/README.md` (regla 6). La plantilla pide además decir **qué verificamos** nosotros (`docs/entrega/plantilla-entrega.md`, sección 7) |
 | Una persona por sección completa | 💡 | Para que nadie dependa de que otro termine una parte de «su» sección. Ver §3 |
-| Quién escribe las secciones que la plantilla no asigna (0, 3 y 7), y el cambio de dueño de la sección 2 | 💡 | Ver §3 |
-| Un archivo por sección y el script `unir.mjs` | 💡 | Para editar en Git sin conflictos. El resultado sigue siendo el único Markdown que se exige. Ver §4 |
+| Quién escribe la sección 3, que la plantilla no asigna, y el cambio de dueño de la sección 2 | 💡 | Ver §3 |
+| La portada la completa quien coordina; las fuentes las anota cada uno bajo sus secciones | 💡 | Ver §3 |
+| Un solo archivo, una rama por persona y pull requests | 💡 | Cada uno trabaja en su copia sin pisar a nadie, y Git une las secciones solo. El archivo es directamente el único Markdown que se exige. Ver §4 |
 
 ---
 
@@ -81,14 +109,14 @@ Pesos de `docs/retos/README.md` («Cómo se califica»); contenido de la ficha `
 
 | Sección | Peso | Qué pide el reto 5 | Quién |
 |---|---|---|---|
-| 0. Portada | — | Integrantes, rol y **quién escribió qué** | C |
+| 0. Portada | — | Integrantes, rol y **quién escribió qué** | Quien coordina |
 | 1. Diagnóstico | **30 %** | Problemas de la zona, cada uno con `archivo:línea`, principio, mecanismo, cómo se comprobó e impacto | A |
 | 2. Incidentes → causas | 10 % | INC-02, INC-07, INC-15, INC-20, INC-27: qué fila del diagnóstico los explica y cómo se reproducen | D |
 | 3. Propuesta | **30 %** | 3.1 Capa anticorrupción para el POS · 3.2 Plan Strangler · 3.3 Catálogo de eventos (≥ 5, separar síncrono/asíncrono) · 3.4 Contratos con otros sistemas (API para repartidores versionada + seguimiento en tiempo real) | B |
 | 4. ADR | 10 % | ADR-001 Integración con el POS legado (ACL, sincronización, caché de carta) · ADR-002 Comunicación al confirmar un pedido (síncrona/asíncrona, garantías de entrega) | B |
 | 5. C4 | 15 % | Contexto (POS, pasarela, mapas, push, app de repartidores como externos) · Contenedores · Componentes: ACL del POS, bus o cola de eventos, publicadores y suscriptores, API versionada | C |
 | 6. Riesgos | 5 % | Mínimo 3 | D |
-| 7. Fuentes | — | Para qué usamos IA y qué verificamos | D |
+| 7. Fuentes | — | Fuentes, para qué usamos IA y qué verificamos | Cada uno, bajo sus secciones |
 
 **Cómo se califica** (`docs/retos/README.md`, línea 35): el diagnóstico por **cobertura** (cuántos problemas de la zona encontramos) y **precisión** (cuántas filas son reales y tienen evidencia). La propuesta, los ADR, el C4 y los riesgos se comparan por **ideas clave**: la idea tiene que estar y estar justificada, no importan las palabras.
 
@@ -106,15 +134,15 @@ Pesos de `docs/retos/README.md` («Cómo se califica»); contenido de la ficha `
 
 **Las secciones que la plantilla no asigna:**
 - **Sección 3 (Propuesta) → B, el Arquitecto.** Los ADR de la sección 4 registran las decisiones de la propuesta: si los escribe la misma persona, no hay que esperar a nadie ni ponerse de acuerdo. Es la carga más grande (40 % de la nota), por eso conviene dársela a quien tenga más tiempo.
-- **Sección 0 (Portada) → C, el Documentador.** Es corta y C tiene menos carga que A y B.
-- **Sección 7 (Fuentes) → D.** Se escribe al final, preguntando a los demás qué usaron, y D es quien arma la entrega.
+- **Sección 0 (Portada) → quien coordina.** No es trabajo de contenido: son el número de grupo, los nombres y qué escribió cada uno. Se completa cuando se defina quién es A, B, C y D.
+- **Sección 7 (Fuentes) → cada uno, para sus secciones.** Solo quien escribió una sección sabe qué fuentes usó y para qué usó IA, y la regla 6 pide decir justamente eso. Por eso la sección 7 trae un subtítulo por sección y cada uno escribe solo bajo los suyos; separados por líneas en blanco, Git los une sin conflictos.
 
 **La sección 2 pasa del Analista a D.** La plantilla se la asigna al Analista, pero permite varios autores por sección siempre que la portada diga quién escribió qué. La movemos porque:
 - A se concentra en el diagnóstico, que vale 30 %.
 - La sección 2 pide **reproducir los incidentes**, que es trabajo de verificación, propio del Abogado del diablo.
-- Equilibra la carga: sin ella, D quedaría solo con riesgos y fuentes.
+- Equilibra la carga: sin ella, D quedaría solo con los riesgos.
 
-En la portada, A figura como Analista con la sección 1, y D con las secciones 2, 6 y 7.
+En la portada, A figura como Analista con la sección 1, y D con las secciones 2 y 6.
 
 ### Las únicas tres dependencias
 
@@ -126,32 +154,32 @@ En la portada, A figura como Analista con la sección 1, y D con las secciones 2
 
 Nadie más depende de nadie. A y B pueden empezar ya.
 
-**Una sola regla de coordinación:** cuando termines tu sección, avisa en el grupo («✅ sección 1 lista»). D arma la entrega el viernes con lo que haya.
+**Una sola regla de coordinación:** cuando termines tu sección, junta tu rama a `main` y avisa en el grupo («✅ sección 1 lista»). El viernes, D revisa `main` con el checklist (§6) y se entrega lo que haya.
 
 ---
 
-## 4. Reglas del repo y cómo se arma la entrega
+## 4. Por qué un solo archivo con ramas
 
-💡 **Por qué un archivo por sección.** El curso exige un solo archivo Markdown, pero si cuatro personas editan el mismo archivo en Git, los cambios chocan. Con un archivo por dueño nadie pisa a nadie, y `unir.mjs` junta todo en el orden y con los títulos de la plantilla.
+📌 El curso pide **un solo archivo Markdown**, copiado de la plantilla como `entrega-grupo-N.md` (`docs/entrega/plantilla-entrega.md:3`).
 
-- **Cada uno edita solo sus archivos.**
-- Para comentar el trabajo de otro: un comentario en su commit o un *issue* corto. No edites su archivo.
-- Las instrucciones para el equipo van en comentarios `<!-- ... -->`: GitHub no las muestra y el script las borra.
-- Los diagramas Mermaid se ven dibujados en la vista previa de GitHub; para probarlos rápido, <https://mermaid.live>.
+💡 **Ramas y pull requests.** Cada uno trabaja en su copia y a su ritmo, y nadie bloquea a nadie. Git une solo los cambios que están en partes distintas del archivo; como cada sección tiene un dueño y las secciones están separadas por `---` y líneas en blanco, los cambios de dos personas nunca caen en las mismas líneas. No hace falta ningún script: lo que queda en `main` es la entrega.
 
-**Armar la entrega (D)**, con Node 24, el mismo del proyecto:
+- Para comentar el trabajo de otro: un comentario en su pull request o un *issue* corto. No edites su sección.
+- Quien coordina cambia `N` por el número de grupo **al final**, cuando ya estén juntadas todas las ramas (cambiar el nombre antes complicaría los merges):
 
-```
-node unir.mjs 3      # 3 = número de grupo → crea entrega-grupo-3.md
-```
-
-El script avisa qué líneas siguen pendientes (`[escribir aquí]`, filas vacías, nombres sin completar).
+  ```
+  git switch main
+  git pull
+  git mv entrega-grupo-N.md entrega-grupo-3.md
+  git commit -m "Número de grupo"
+  git push
+  ```
 
 **Atajos para gastar menos tiempo**
 - Las pistas de la §5 ya traen archivo y línea: el trabajo es **confirmarlas y redactarlas**, no buscar desde cero.
 - Solo D necesita levantar el sistema (para reproducir incidentes). Los demás pueden trabajar leyendo el código.
 - Copien el nivel de detalle del `ejemplo-entrega.md` del curso.
-- La IA está permitida para borradores (por ejemplo, el Mermaid del C4 o la redacción de un ADR). Verifiquen el resultado y avísenle a D para la sección 7.
+- La IA está permitida para borradores (por ejemplo, el Mermaid del C4 o la redacción de un ADR). Verifiquen el resultado y anótenlo bajo su subtítulo de la sección 7.
 
 ---
 
@@ -190,7 +218,7 @@ Son puntos de partida que salen de leer el código: **confírmenlos antes de usa
 
 ---
 
-## 6. Checklist antes de entregar (D)
+## 6. Checklist antes de entregar (D, en la rama main)
 
 Cada punto sale de un requisito 📌 (plantilla, reglas de los retos o ficha del reto 5).
 
@@ -205,5 +233,7 @@ Cada punto sale de un requisito 📌 (plantilla, reglas de los retos o ficha del
 - [ ] C4 de la arquitectura **propuesta**: los tres niveles se ven bien en GitHub o mermaid.live, cada uno con su tabla; los componentes incluyen ACL, cola o bus, publicadores y suscriptores, y API versionada, con los mismos nombres que la sección 3.
 - [ ] Al menos 3 riesgos con probabilidad, impacto y mitigación.
 - [ ] Portada con nombres reales, rol y secciones de cada uno.
-- [ ] `node unir.mjs N` no avisa líneas pendientes.
+- [ ] La sección 7 tiene las fuentes de todas las secciones, incluido para qué se usó IA y qué se verificó (o «no usamos IA»).
+- [ ] No queda nada pendiente: buscar `[escribir aquí]`, `[nombre de`, `[Título`, `[guías de sesión` y filas vacías `| | |`.
+- [ ] Todas las ramas juntadas en `main`; después, borrar los comentarios `<!-- ... -->` y cambiar `N` por el número de grupo (§4).
 - [ ] La propuesta no rompe `pnpm test:contrato` (o se explica por qué cambia un comportamiento).
