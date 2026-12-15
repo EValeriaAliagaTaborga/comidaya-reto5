@@ -4,9 +4,9 @@
 > Este README es para el equipo, **no es la entrega**. La entrega es el archivo [`entrega-grupo-N.md`](entrega-grupo-N.md).
 > Las rutas como `src/...` o `docs/...` se refieren al proyecto **comidaya** del curso (este repo no incluye su código).
 
-## 🗳️ Dos formas de trabajo (se decide en la reunión del miércoles)
+## 🗳️ Dos formas de trabajo (se decide en la reunión del grupo)
 
-Hasta el miércoles, cada uno analiza el proyecto. En la reunión elegimos una de estas dos opciones:
+Antes de la reunión, cada uno revisa qué pide el proyecto. En la reunión elegimos una de estas dos opciones:
 
 - **Opción 1 · Todos llenamos todo y nos juntamos a corregir.** Cada uno resuelve el proyecto completo por su cuenta. Luego nos reunimos, comparamos y armamos una sola entrega con lo mejor de cada uno.
 - **Opción 2 · Nos repartimos las secciones y juntamos todo.** Cada uno escribe solo sus secciones del mismo documento y Git las une. **Es la que detalla el resto de este README.**
