@@ -1,7 +1,7 @@
 # ComidaYa · Reto 5 «Legado y comunicación» · Plan de trabajo del grupo
 
 > Grupo de 4.
-> Este README es para el equipo, **no es la entrega**. La entrega es el archivo [`entrega-grupo-N.md`](entrega-grupo-N.md).
+> Este README es para el equipo, **no es la entrega**. La entrega es el archivo [`entrega-grupo-A.md`](entrega-grupo-A.md).
 > Las rutas como `src/...` o `docs/...` se refieren al proyecto **comidaya** del curso (este repo no incluye su código).
 
 ## 🗳️ Dos formas de trabajo (se decide en la reunión del grupo)
@@ -21,15 +21,15 @@ Antes de la reunión, cada uno revisa qué pide el proyecto. En la reunión eleg
 | **Dependencias mientras se trabaja** | Ninguna: cada uno avanza solo | Tres, pequeñas y con alternativa (ver §3) |
 | **Reuniones** | Una larga, para comparar, corregir y elegir | No hace falta ninguna: se junta con pull requests |
 | **Qué aprende cada uno** | Todo el reto | Sobre todo su parte |
-| **Cómo se usa este repo** | Cada uno escribe su versión en su rama; después se elige y se pasa lo mejor a `entrega-grupo-N.md` | Como explica el resto de este README |
+| **Cómo se usa este repo** | Cada uno escribe su versión en su rama; después se elige y se pasa lo mejor a `entrega-grupo-A.md` | Como explica el resto de este README |
 
-En las dos opciones la entrega es la misma: un solo `entrega-grupo-N.md`, con los cuatro roles y quién escribió cada sección en la portada (📌 plantilla).
+En las dos opciones la entrega es la misma: un solo `entrega-grupo-A.md`, con los cuatro roles y quién escribió cada sección en la portada (📌 plantilla).
 
 ---
 
 ## ▶ Opción 2: empieza aquí
 
-**Hay un solo documento, [`entrega-grupo-N.md`](entrega-grupo-N.md), y cada persona escribe secciones completas de él**, en su propia rama. Nadie edita las secciones de otro.
+**Hay un solo documento, [`entrega-grupo-A.md`](entrega-grupo-A.md), y cada persona escribe secciones completas de él**, en su propia rama. Nadie edita las secciones de otro.
 
 | Persona | Rol (lo pide la plantilla) | Escribe | Rama | Peso en la nota | Necesita de otro |
 |---|---|---|---|---|---|
@@ -58,8 +58,8 @@ git switch -c a-diagnostico
 
 ```
 git pull origin main                 # trae lo que los demás ya juntaron
-# edita entrega-grupo-N.md, solo tus secciones
-git add entrega-grupo-N.md
+# edita entrega-grupo-A.md, solo tus secciones
+git add entrega-grupo-A.md
 git commit -m "A: diagnóstico POS"
 git push -u origin a-diagnostico     # después del primero basta con: git push
 ```
@@ -73,7 +73,7 @@ git push -u origin a-diagnostico     # después del primero basta con: git push
 4. Lo que está entre `<!--` y `-->` son instrucciones para el equipo: GitHub no las muestra. Se borran al final (checklist, §6).
 5. Haz `git pull origin main` seguido: así tienes lo de los demás y los cambios se mantienen pequeños.
 
-**Si aparece un conflicto** (Git dice `CONFLICT` al hacer `git pull`): abre el archivo, busca las marcas `<<<<<<<`, `=======` y `>>>>>>>`, deja **las dos partes** (la tuya y la del otro), borra las marcas, y luego `git add entrega-grupo-N.md` y `git commit`. Si no sabes cuál es cuál, pregunta en el grupo antes de borrar nada.
+**Si aparece un conflicto** (Git dice `CONFLICT` al hacer `git pull`): abre el archivo, busca las marcas `<<<<<<<`, `=======` y `>>>>>>>`, deja **las dos partes** (la tuya y la del otro), borra las marcas, y luego `git add entrega-grupo-A.md` y `git commit`. Si no sabes cuál es cuál, pregunta en el grupo antes de borrar nada.
 
 Para ver cómo queda el documento, ábrelo en GitHub: los diagramas Mermaid se ven dibujados. Para probarlos rápido, <https://mermaid.live>.
 
@@ -159,20 +159,11 @@ Nadie más depende de nadie. A y B pueden empezar ya.
 
 ## 4. Por qué un solo archivo con ramas
 
-📌 El curso pide **un solo archivo Markdown**, copiado de la plantilla como `entrega-grupo-N.md` (`docs/entrega/plantilla-entrega.md:3`).
+📌 El curso pide **un solo archivo Markdown**, copiado de la plantilla con el nombre `entrega-grupo-N.md` (el nuestro es `entrega-grupo-A.md`) (`docs/entrega/plantilla-entrega.md:3`).
 
 💡 **Ramas y pull requests.** Cada uno trabaja en su copia y a su ritmo, y nadie bloquea a nadie. Git une solo los cambios que están en partes distintas del archivo; como cada sección tiene un dueño y las secciones están separadas por `---` y líneas en blanco, los cambios de dos personas nunca caen en las mismas líneas. No hace falta ningún script: lo que queda en `main` es la entrega.
 
 - Para comentar el trabajo de otro: un comentario en su pull request o un *issue* corto. No edites su sección.
-- Quien coordina cambia `N` por el número de grupo **al final**, cuando ya estén juntadas todas las ramas (cambiar el nombre antes complicaría los merges):
-
-  ```
-  git switch main
-  git pull
-  git mv entrega-grupo-N.md entrega-grupo-3.md
-  git commit -m "Número de grupo"
-  git push
-  ```
 
 **Atajos para gastar menos tiempo**
 - Las pistas de la §5 ya traen archivo y línea: el trabajo es **confirmarlas y redactarlas**, no buscar desde cero.
@@ -234,5 +225,5 @@ Cada punto sale de un requisito 📌 (plantilla, reglas de los retos o ficha del
 - [ ] Portada con nombres reales, rol y secciones de cada uno.
 - [ ] La sección 7 tiene las fuentes de todas las secciones, incluido para qué se usó IA y qué se verificó (o «no usamos IA»).
 - [ ] No queda nada pendiente: buscar `[escribir aquí]`, `[nombre de`, `[Título`, `[guías de sesión` y filas vacías `| | |`.
-- [ ] Todas las ramas juntadas en `main`; después, borrar los comentarios `<!-- ... -->` y cambiar `N` por el número de grupo (§4).
+- [ ] Todas las ramas juntadas en `main`; después, borrar los comentarios `<!-- ... -->`.
 - [ ] La propuesta no rompe `pnpm test:contrato` (o se explica por qué cambia un comportamiento).
