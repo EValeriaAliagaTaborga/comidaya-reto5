@@ -10,7 +10,7 @@
 | Reto | 5 · «Los restaurantes con POS y la app de repartidores» · Legado y comunicación (S7–S8) |
 | Fecha de entrega | 2026-12-20 |
 
-**Integrantes y autoría.**
+**Integrantes y autoría.** 
 
 | Integrante | Rol en el grupo | Secciones que escribió |
 |---|---|---|
@@ -20,6 +20,15 @@
 | Araya Cory Albert Omar | *(por definir)* | *(por definir)* |
 
 **Alcance.** Miramos cómo ComidaYa se integra con el **POS legado** de los restaurantes grandes (Pollos Copacabana) y cómo se comunican los módulos entre sí y con la **app de repartidores** de otra empresa: `src/restaurantes/`, `src/carrito/`, `src/pedidos/`, `src/notificaciones/`, `src/repartidor/`, `src/reportes/`, `src/calificaciones/`, `public/app.js` y `simuladores/pos-legado.ts`. Todas las líneas citadas son las del **ComidaYa v0** entregado por el docente.
+
+### Resumen ejecutivo
+
+| Problema central | Incidentes | Solución propuesta | Resultado esperado |
+|---|---|---|---|
+| El protocolo del POS legado está disperso, mal traducido, sin caché ni *timeout* | INC-02, INC-15, INC-24 | **Capa Anticorrupción (ACL)** en `src/integraciones/pos/` + **Strangler Fig** en 5 fases con *feature toggles* | Precios correctos (`35,50`), un solo lugar de traducción y consultas al POS reducidas a 1 por local cada 5 min |
+| Confirmar un pedido depende síncronamente del push y del POS, y cobra antes de guardar | INC-07, INC-15 | **Orden atómico** (`PENDIENTE_DE_PAGO` → cobrar → `CONFIRMADO` + *outbox*) y **eventos de dominio** en proceso | Si cae el push o el POS, el pedido no se pierde ni se duplica el cobro |
+| El cliente consulta cada 3 s para ver cambios de estado | INC-20 | **SSE** (`GET /api/pedidos/{id}/seguimiento`) alimentado por los eventos del pedido | De ~800 peticiones por pedido a 1 conexión y ~5 mensajes |
+| La app externa y otros módulos dependen de `pedidos.json` y de estados internos | INC-08, INC-27 | **API REST v1** con DTO propio, **contrato guiado por el consumidor**, *webhook* HMAC y puerto `ConsultaDePedidos` (CQS) | Evolución sin romper a la otra empresa y sin exponer datos de pago ni del POS |
 
 ---
 
@@ -160,6 +169,44 @@ flowchart LR
 | Responder `201` al cliente | — | Termina el camino síncrono. |
 | Avisar por push, mandar la comanda al POS, actualizar el seguimiento | **Eventos asíncronos** | El pedido ya ocurrió; que reaccione quien deba. Si uno falla, no tumba al pedido ni a los demás. |
 
+**Diagrama de secuencia del nuevo flujo de confirmación.**
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor C as Cliente
+  participant P as PedidosService
+  participant A as CartaPosAcl (Caché)
+  participant G as Pasarela QR
+  participant B as Bus / Outbox
+  participant S1 as ComandaACocina
+  participant S2 as AvisoDePedido (Push)
+  participant S3 as Seguimiento (SSE)
+  participant POS as POS legado
+
+  C->>P: POST /api/pedidos (Idempotency-Key)
+  P->>A: cartaDe(restauranteId)
+  A-->>P: CartaVigente (desde caché)
+  P->>P: Guardar PENDIENTE_DE_PAGO + apartar repartidor/stock/cupón
+  P->>G: cobrar(pedidoId, total) [timeout 10s]
+  G-->>P: APROBADO
+  P->>P: Guardar CONFIRMADO + evento PedidoConfirmado (misma escritura)
+  P-->>C: 201 Created (sin esperar POS ni Push)
+
+  par Despacho asíncrono (al menos una vez)
+    B->>S1: PedidoConfirmado
+    S1->>POS: POST /pos/comanda [timeout 30s]
+    POS-->>S1: OK - Comanda 000123
+    S1->>P: registrarComanda("000123")
+  and
+    B->>S2: PedidoConfirmado
+    S2-->>S2: Enviar push (si falla: reintenta y descarta)
+  and
+    B->>S3: PedidoConfirmado
+    S3-->>C: event: estado (CONFIRMADO)
+  end
+```
+
 **Si algo sale mal con el pago.** Cobrar tiene un *timeout* de 10 s.
 
 | Qué pasó | Qué hacemos | Qué ve el cliente |
@@ -167,7 +214,7 @@ flowchart LR
 | El banco rechaza el cobro o responde `503` (no cobró) | El pedido pasa a `PAGO_RECHAZADO` y se liberan repartidor, stock y cupón. El carrito se conserva. | `402` "No se pudo cobrar. Puedes intentar de nuevo" |
 | El banco no contesta a tiempo, o ComidaYa se cae mientras cobra (**no sabemos** si cobró) | El pedido pasa a `PAGO_POR_VERIFICAR` y se libera al repartidor; el stock y el cupón siguen apartados. Operaciones busca el cobro en el banco por el id del pedido, que va en la glosa. Si existe, se asigna repartidor y el pedido se confirma; si no, pasa a `PAGO_RECHAZADO`. | `202` "Estamos verificando tu pago" |
 
-Nunca se vuelve a cobrar automáticamente: un *timeout* no dice si el cobro ocurrió (Sesión 10).
+Nunca se vuelve a cobrar automáticamente: un *timeout* no dice si el cobro ocurrió (Sesión 10). Además, `POST /api/pedidos` acepta el encabezado **`Idempotency-Key`**: si el cliente pulsa "pagar" dos veces por ansiedad (INC-15), recibe la respuesta del primer intento sin volver a crear ni cobrar el pedido.
 
 > **Por qué el repartidor no se asigna por evento.** El contrato exige que la respuesta traiga `repartidorId` y que `REP-1` quede `OCUPADO` enseguida. Como se aparta junto con el pedido guardado y se libera si no hay pago, ya no queda ocupado por un pedido que no existe (D-09). Si no hay repartidores libres, el pedido se confirma sin repartidor, igual que hoy.
 
@@ -197,9 +244,11 @@ La app de repartidores es de **otra empresa**: ComidaYa es su proveedor. En tér
 | Ruta | Qué hace |
 |---|---|
 | `GET /api/repartidores/v1/entregas` | Las entregas activas del repartidor de la sesión. |
-| `POST /api/repartidores/v1/entregas/{id}/recogida` | Confirma la recogida (publica `PedidoRecogido`). |
-| `POST /api/repartidores/v1/entregas/{id}/entrega` | Confirma la entrega (publica `PedidoEntregado`). |
-| *Webhook* `POST {url de la empresa}/eventos` | `EntregaAsignada`, `EntregaListaParaRecoger` y `EntregaCancelada`, firmados con HMAC y con reintentos. |
+| `POST /api/repartidores/v1/entregas/{id}/recogida` | Confirma la recogida (publica `PedidoRecogido`). Admite `Idempotency-Key`. |
+| `POST /api/repartidores/v1/entregas/{id}/entrega` | Confirma la entrega (publica `PedidoEntregado`). Admite `Idempotency-Key`. |
+| *Webhook* `POST {url de la empresa}/eventos` | `EntregaAsignada`, `EntregaListaParaRecoger` y `EntregaCancelada`, firmados con HMAC-SHA256 y con reintentos. |
+
+**Ejemplo de respuesta `GET /api/repartidores/v1/entregas`:**
 
 ```json
 {
@@ -211,6 +260,48 @@ La app de repartidores es de **otra empresa**: ComidaYa es su proveedor. En tér
   "items": [ { "nombre": "Pizza Muzzarella", "cantidad": 2 } ],
   "propinaBs": 5,
   "minutosEstimados": 44
+}
+```
+
+**Ejemplo de *webhook* enviado a la app externa:**
+
+```http
+POST https://app-repartidores.ejemplo/eventos HTTP/1.1
+Content-Type: application/json
+X-ComidaYa-Event-Id: evt_01JH9X7K2Q
+X-ComidaYa-Timestamp: 1766260800
+X-ComidaYa-Signature: sha256=3b8f...a91c
+
+{
+  "eventoId": "evt_01JH9X7K2Q",
+  "tipo": "EntregaListaParaRecoger",
+  "version": "1",
+  "ocurridoEn": "2026-12-20T20:00:00Z",
+  "entregaId": "PED-a08fca7e",
+  "repartidorId": "REP-1"
+}
+```
+
+*(La firma se calcula sobre `${timestamp}.${rawBody}` para evitar ataques de repetición; la empresa rechaza firmas con más de 5 min de antigüedad.)*
+
+**Ejemplo de contrato guiado por el consumidor (`contratos/app-repartidores.v1.json`):**
+
+```json
+{
+  "consumidor": "app-repartidores",
+  "version": "v1",
+  "endpoint": "GET /api/repartidores/v1/entregas",
+  "camposRequeridos": {
+    "id": "string",
+    "estado": ["ASIGNADA", "LISTA_PARA_RECOGER", "EN_CAMINO"],
+    "restaurante.nombre": "string",
+    "destino.calle": "string",
+    "cliente.nombre": "string",
+    "cliente.telefono": "string",
+    "items[].nombre": "string",
+    "items[].cantidad": "number",
+    "propinaBs": "number"
+  }
 }
 ```
 
@@ -240,6 +331,29 @@ La app de repartidores es de **otra empresa**: ComidaYa es su proveedor. En tér
 **Decisión.** `GET /api/pedidos/{id}/seguimiento` con **SSE**: el suscriptor `Seguimiento` escucha los eventos del ciclo de vida y los empuja a las conexiones abiertas de ese pedido (verificando que el pedido sea de quien lo pide). El **push** se mantiene para avisar con la app cerrada, y el *polling* queda solo como respaldo si SSE no conecta, cada 30 s y con `ETag`/`304`. Pasamos de ~800 peticiones por pedido a una conexión y unos 5 mensajes.
 
 **Autenticación.** La API usa `authorization: Bearer` y el `EventSource` del navegador no permite enviar esa cabecera. Por eso el frontend lee el flujo con `fetch` y se reconecta por su cuenta; al reconectar recibe primero el estado actual. No ponemos el token en la URL, porque quedaría en los registros del servidor.
+
+### 3.5 Observabilidad, SLI/SLO y alertas
+
+Para evitar fallas silenciosas como las de D-06 y D-09, cada frontera nueva expone métricas mínimas con `pedidoId` y `restauranteId` como contexto de trazabilidad:
+
+| Indicador (SLI) | Objetivo (SLO) | Condición de alerta | Acción esperada |
+|---|---|---|---|
+| Antigüedad de la última carta buena por local (`pos_carta_antiguedad_seg`) | $\le 5\text{ min}$ (p99) | $> 30\text{ min}$ | Avisar a Operaciones; verificar disponibilidad del POS |
+| Latencia de `POST /api/pedidos` (sin POS ni push) | $< 800\text{ ms}$ (p95) | $> 2\text{ s}$ por 5 min | Revisar pasarela QR y proveedor de mapas |
+| Tiempo `PedidoConfirmado` → `ComandaRecibidaPorCocina` | $< 15\text{ s}$ (p95) | $> 2\text{ min}$ | Revisar cola del despachador y estado del POS |
+| Eventos en `eventosPendientes` con más de 1 min | $0$ en régimen normal | $> 5$ eventos | Verificar que el despachador no esté detenido |
+| Eventos en cola de errores (`ComandaNoEntregada`, `Liquidacion`) | $0$ sin atender | $\ge 1$ evento | Alerta inmediata a Operaciones para reproceso o carga manual |
+| Pedidos en `PAGO_POR_VERIFICAR` | Resuelto en $< 10\text{ min}$ | $> 10\text{ min}$ | Conciliar contra la pasarela usando el `pedidoId` de la glosa |
+
+### 3.6 Estrategia de pruebas y verificación
+
+| Tipo de prueba | Qué valida | Ejemplo concreto |
+|---|---|---|
+| **Caracterización** (caja negra) | Congela el comportamiento actual de v0 antes de refactorizar | Menú R-03, carrito `PLT002`, pedido con `PUSH_FALLA=true` |
+| **Unitarias de `TraductorPos`** | Reglas puras del legado sin levantar HTTP | Coma decimal (`35,50` → `35.5`), saltos `\r\n`, columna faltante, `ERR;SISTEMA OCUPADO` |
+| **Integración de ACL y Outbox** | Resiliencia ante lentitud, caídas y reintentos | Simular *timeout* de 30 s en comanda → `ComandaIncierta`, **sin** reintento automático |
+| **Contrato del consumidor** | Compatibilidad con la app externa de repartidores | Verificar en CI que `GET /api/repartidores/v1/entregas` cumple `contratos/app-repartidores.v1.json` |
+| **Regla de arquitectura** | Impide regresiones hacia el legado o `pedidos.json` | Fallar `pnpm test` si fuera de `src/integraciones/pos/` aparece `/pos/`, `posLocal` o `split(';')`, o si fuera de `src/pedidos/` se accede a `pedidos.json` |
 
 ---
 
