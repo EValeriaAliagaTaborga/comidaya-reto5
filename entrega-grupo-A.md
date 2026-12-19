@@ -10,7 +10,7 @@
 | Reto | 5 · «Los restaurantes con POS y la app de repartidores» · Legado y comunicación (S7–S8) |
 | Fecha de entrega | 2026-12-20 |
 
-**Integrantes y autoría.** 
+**Integrantes y autoría.**
 
 | Integrante | Rol en el grupo | Secciones que escribió |
 |---|---|---|
@@ -21,14 +21,14 @@
 
 **Alcance.** Miramos cómo ComidaYa se integra con el **POS legado** de los restaurantes grandes (Pollos Copacabana) y cómo se comunican los módulos entre sí y con la **app de repartidores** de otra empresa: `src/restaurantes/`, `src/carrito/`, `src/pedidos/`, `src/notificaciones/`, `src/repartidor/`, `src/reportes/`, `src/calificaciones/`, `public/app.js` y `simuladores/pos-legado.ts`. Todas las líneas citadas son las del **ComidaYa v0** entregado por el docente.
 
-### Resumen ejecutivo
+**Resumen.**
 
 | Problema central | Incidentes | Solución propuesta | Resultado esperado |
 |---|---|---|---|
-| El protocolo del POS legado está disperso, mal traducido, sin caché ni *timeout* | INC-02, INC-15, INC-24 | **Capa Anticorrupción (ACL)** en `src/integraciones/pos/` + **Strangler Fig** en 5 fases con *feature toggles* | Precios correctos (`35,50`), un solo lugar de traducción y consultas al POS reducidas a 1 por local cada 5 min |
-| Confirmar un pedido depende síncronamente del push y del POS, y cobra antes de guardar | INC-07, INC-15 | **Orden atómico** (`PENDIENTE_DE_PAGO` → cobrar → `CONFIRMADO` + *outbox*) y **eventos de dominio** en proceso | Si cae el push o el POS, el pedido no se pierde ni se duplica el cobro |
+| El protocolo del POS legado está disperso, mal traducido, sin caché ni *timeout* | INC-02, INC-15, INC-24 | **Capa Anticorrupción (ACL)** en `src/integraciones/pos/` + **Strangler Fig** en fases (de la 0 a la 5) con *feature toggles* | Precios correctos (`35,50`), un solo lugar de traducción y consultas al POS reducidas a 1 por local cada 5 min |
+| Confirmar un pedido depende síncronamente del push y del POS, y cobra antes de guardar | INC-07, INC-15 | **Nuevo orden** (`PENDIENTE_DE_PAGO` → cobrar → `CONFIRMADO` + *outbox*) y **eventos de dominio** en proceso | Si cae el push o el POS, el pedido no se pierde ni se duplica el cobro |
 | El cliente consulta cada 3 s para ver cambios de estado | INC-20 | **SSE** (`GET /api/pedidos/{id}/seguimiento`) alimentado por los eventos del pedido | De ~800 peticiones por pedido a 1 conexión y ~5 mensajes |
-| La app externa y otros módulos dependen de `pedidos.json` y de estados internos | INC-08, INC-27 | **API REST v1** con DTO propio, **contrato guiado por el consumidor**, *webhook* HMAC y puerto `ConsultaDePedidos` (CQS) | Evolución sin romper a la otra empresa y sin exponer datos de pago ni del POS |
+| La app externa y otros módulos dependen de `pedidos.json` y de estados internos | INC-27 | **API REST v1** con DTO propio, **contrato guiado por el consumidor**, *webhook* HMAC y puerto `ConsultaDePedidos` (CQS) | Evolución sin romper a la otra empresa y sin exponer datos de pago ni del POS |
 
 ---
 
@@ -51,6 +51,41 @@
 | D-13 | INC-27 | `src/repartidor/repartidor.controller.ts:21`, `src/reportes/reportes.controller.ts:3`, `:19-20`, `src/calificaciones/calificaciones.controller.ts:25-32` | Base de datos de integración compartida: varios módulos dependen del formato de `pedidos.json` | Cuatro módulos leen o escriben `pedidos.json` directamente, cada uno con los nombres de campo que conoce: repartidor filtra por `p.repartidorId` y `p.estado`; la liquidación suma `o.subtotal` de los `ENTREGADO`; calificaciones usa `pedido.clienteId`, `restauranteId`, `repartidorId` y `estado`. Ningún módulo es dueño del formato ni ofrece una consulta de solo lectura. Reportes incluso importa una constante del servicio de pedidos (`COMISION_PLATAFORMA`). Renombrar un campo en pedidos rompe a todos **el mismo día**, sin que el compilador avise (todo es `any`). | `grep -rn "pedidos.json" src`: 16 accesos en 4 archivos. Además renombramos campos en `datos/pedidos.json`, sin tocar el código: sin `repartidorId`, Marco pasa de ver 1 pedido a ver 0; sin `subtotal`, la liquidación devuelve `"ventas": null`; sin `clienteId`, calificar responde `403`. | Repartidores: dejan de ver sus pedidos. Operaciones: la liquidación devuelve `null`. Clientes: no pueden calificar. Exactamente lo que reporta INC-27. |
 | D-14 | INC-08 | `src/repartidor/repartidor.controller.ts:35` vs `src/pedidos/pedidos.service.ts:16`, `:260` | Vocabulario de estados no compartido entre módulos (sin contrato interno) | El módulo de repartidor escribe el estado **`EN_RUTA`**, que no existe en la lista oficial `ESTADOS` (Pedidos usa **`EN_CAMINO`**). Como `cancelar()` solo bloquea `EN_CAMINO`, `ENTREGADO` y `CANCELADO`, un pedido que el repartidor ya recogió se puede cancelar. Y la app de repartidores recibe un estado que no está documentado en ningún lado. | Pedido de Valeria → `LISTO` → Marco hace `POST /api/repartidor/pedidos/{id}/recoger` → `"estado": "EN_RUTA"` → Valeria hace `POST /api/pedidos/{id}/cancelar` → `201`, `"estado": "CANCELADO"`. | Restaurante y repartidor: pierden la comida y el viaje (INC-08). App de repartidores: estados imprevisibles. |
 | D-15 | INC-13 (en parte) | `src/pedidos/pedidos.service.ts:251-266`, `src/repartidor/repartidor.controller.ts:21` | Sin eventos: la cancelación no llega a quienes deben reaccionar | `cancelar()` solo cambia el estado a `CANCELADO`. No libera al repartidor, no avisa a la cocina del POS ni pide la devolución del pago. La lista del repartidor solo excluye los `ENTREGADO`, así que el pedido cancelado le sigue apareciendo. | Valeria pidió a Don Tito, el pedido se asignó a Marco y luego se canceló: Marco siguió `OCUPADO` en `datos/repartidores.json`, `GET /api/repartidor/pedidos` le siguió mostrando el pedido en `CANCELADO` y el pago quedó `APROBADO`. | Repartidor: ocupado con un pedido que ya no existe (INC-13). Restaurante con POS: puede cocinar algo cancelado. Cliente: no recibe su dinero. |
+
+**Cómo se encadenan D-08 y D-09 (INC-07).** Los efectos que ya ocurrieron antes del aviso no se deshacen, y el guardado nunca llega:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor C as Cliente
+  participant P as PedidosService.crear()
+  participant B as Pasarela QR
+  participant R as repartidores.json
+  participant POS as POS legado
+  participant N as Servicio push
+  participant D as pedidos.json
+  C->>P: POST /api/pedidos
+  P->>B: cobrar(total) · línea 121
+  B-->>P: APROBADO (el dinero ya se movió)
+  P->>R: REP-1 pasa a OCUPADO · líneas 141-142
+  P->>POS: comanda · líneas 148-156
+  POS-->>P: OK (la cocina ya la tiene)
+  P-xN: enviarPush · línea 159
+  Note over N: Con PUSH_FALLA=true lanza un error que nadie atrapa
+  P--xC: 500 Internal server error
+  Note over D: Las líneas 189-191 nunca se ejecutan: el pedido no existe
+```
+
+**Quién depende del formato de `pedidos.json` (D-12, D-13 y D-14).** Cada flecha conoce sus propios nombres de campo; renombrar uno en Pedidos rompe a los demás a la vez:
+
+```mermaid
+flowchart LR
+  PS["Pedidos<br>escribe el objeto completo"] -->|lee y escribe| J[("pedidos.json")]
+  RC["Repartidor<br>repartidorId, estado"] -->|"lee y escribe EN_RUTA"| J
+  RP["Reportes<br>restauranteId, estado, subtotal"] -->|lee| J
+  CA["Calificaciones<br>clienteId, restauranteId,<br>repartidorId, estado"] -->|lee| J
+  APP["App de repartidores<br>otra empresa"] -->|"GET /api/repartidor/pedidos<br>recibe el objeto completo"| RC
+```
 
 ---
 
@@ -125,6 +160,33 @@ interface CocinaDeRestaurante {         // comando
 | POS caído (503 / sin conexión) | Igual que lento. Si no hay ninguna carta en caché, error explícito `CartaNoDisponible` (el cliente ve "Pollos Copacabana no está recibiendo pedidos ahora"), no un menú vacío con 200. | Es seguro que no llegó: se reintenta con espera creciente (5 s, 30 s, 2 min, 5 min). Tras 5 intentos el evento va a la **cola de errores**, el pedido queda con la comanda `FALLIDA`, se alerta a Operaciones y se avisa al restaurante por push para que la cargue a mano (ver Riesgos). |
 | Al confirmar | La disponibilidad y el precio de los platos del POS se validan **contra la caché** (no contra el POS en línea), lo que cierra D-05 sin volver a poner al POS en el camino crítico. | — |
 
+**La carta, paso a paso.** El cliente nunca recibe un menú vacío con `200` ni espera más de 2 s al POS:
+
+```mermaid
+flowchart TD
+  A["cartaDe(restauranteId)"] --> B{"¿Hay carta en caché<br>de menos de 5 min?"}
+  B -- Sí --> OK["Devuelve la carta<br>desactualizada: false"]
+  B -- No --> C["PosHttpClient<br>GET /pos/carta, timeout 2 s"]
+  C -- "200 y CSV válido" --> T["TraductorPos traduce<br>y se guarda en la caché"]
+  T --> OK
+  C -- "timeout, 503 o CSV inválido" --> D{"¿Hay una carta anterior?"}
+  D -- Sí --> V["Devuelve la última carta<br>desactualizada: true"]
+  D -- No --> E["Lanza CartaNoDisponible<br>el cliente ve un mensaje claro"]
+```
+
+**La comanda, paso a paso.** Solo se reintenta cuando es seguro que la cocina **no** la recibió; si no se sabe, decide una persona:
+
+```mermaid
+flowchart TD
+  E["PedidoConfirmado<br>de un local con POS"] --> S["ComandaACocina usa CocinaPosAcl<br>POST /pos/comanda, timeout 30 s"]
+  S -- "200 OK con número" --> R["ComandaRecibidaPorCocina<br>se guarda el número"]
+  S -- "503 ERR o sin conexión<br>seguro que no llegó" --> I{"¿Van menos de 5 intentos?"}
+  I -- Sí --> W["Espera 5 s, 30 s, 2 min o 5 min"]
+  W --> S
+  I -- No --> F["ComandaNoEntregada: FALLIDA<br>cola de errores, alerta y push al restaurante"]
+  S -- "timeout<br>no se sabe si llegó" --> Q["ComandaNoEntregada: ComandaIncierta<br>sin reintento, la revisa una persona"]
+```
+
 ### 3.2 Plan Strangler
 
 Retiramos el acceso directo al POS desde los **tres lugares** que lo usan (D-01), de a uno, con ComidaYa funcionando en cada paso.
@@ -155,6 +217,16 @@ flowchart LR
 
 **Feature toggles.** Los tres se leen y validan en un solo lugar de configuración (como `CONVALIDADA_CUENTA` en S7): valores `si`/`no`, un valor desconocido no deja arrancar, y el resto del código recibe un booleano. **Desplegar no es activar**: cada fase se despliega apagada, se enciende, y si aparece un problema se apaga sin redesplegar.
 
+**Qué pruebas acompañan al plan.**
+
+| Tipo de prueba | Qué valida | Ejemplo concreto |
+|---|---|---|
+| **Caracterización** (caja negra) | Congela el comportamiento actual de v0 antes de refactorizar | Menú R-03, carrito `PLT002`, pedido con `PUSH_FALLA=true` |
+| **Unitarias de `TraductorPos`** | Reglas puras del legado sin levantar HTTP | Coma decimal (`35,50` → `35.5`), saltos `\r\n`, columna faltante, `ERR;SISTEMA OCUPADO` |
+| **Integración de ACL y Outbox** | Resiliencia ante lentitud, caídas y reintentos | Simular *timeout* de 30 s en comanda → `ComandaIncierta`, **sin** reintento automático |
+| **Contrato del consumidor** | Compatibilidad con la app externa de repartidores | Verificar en CI que `GET /api/repartidores/v1/entregas` cumple `contratos/app-repartidores.v1.json` |
+| **Regla de arquitectura** | Impide regresiones hacia el legado o `pedidos.json` | Fallar `pnpm test` si fuera de `src/integraciones/pos/` aparece `/pos/`, `posLocal` o `split(';')`, o si fuera de `src/pedidos/` se accede a `pedidos.json` |
+
 ### 3.3 Catálogo de eventos
 
 **Qué se pide y qué se avisa al confirmar un pedido.**
@@ -169,41 +241,42 @@ flowchart LR
 | Responder `201` al cliente | — | Termina el camino síncrono. |
 | Avisar por push, mandar la comanda al POS, actualizar el seguimiento | **Eventos asíncronos** | El pedido ya ocurrió; que reaccione quien deba. Si uno falla, no tumba al pedido ni a los demás. |
 
-**Diagrama de secuencia del nuevo flujo de confirmación.**
+La misma confirmación como secuencia. Arriba, lo que el cliente espera; abajo, lo que pasa después del `201` (compárese con el diagrama de D-08 y D-09 en la sección 1):
 
 ```mermaid
 sequenceDiagram
   autonumber
   actor C as Cliente
   participant P as PedidosService
-  participant A as CartaPosAcl (Caché)
-  participant G as Pasarela QR
-  participant B as Bus / Outbox
-  participant S1 as ComandaACocina
-  participant S2 as AvisoDePedido (Push)
-  participant S3 as Seguimiento (SSE)
-  participant POS as POS legado
-
-  C->>P: POST /api/pedidos (Idempotency-Key)
-  P->>A: cartaDe(restauranteId)
-  A-->>P: CartaVigente (desde caché)
-  P->>P: Guardar PENDIENTE_DE_PAGO + apartar repartidor/stock/cupón
-  P->>G: cobrar(pedidoId, total) [timeout 10s]
-  G-->>P: APROBADO
-  P->>P: Guardar CONFIRMADO + evento PedidoConfirmado (misma escritura)
-  P-->>C: 201 Created (sin esperar POS ni Push)
-
-  par Despacho asíncrono (al menos una vez)
-    B->>S1: PedidoConfirmado
-    S1->>POS: POST /pos/comanda [timeout 30s]
-    POS-->>S1: OK - Comanda 000123
-    S1->>P: registrarComanda("000123")
-  and
-    B->>S2: PedidoConfirmado
-    S2-->>S2: Enviar push (si falla: reintenta y descarta)
-  and
-    B->>S3: PedidoConfirmado
-    S3-->>C: event: estado (CONFIRMADO)
+  participant M as Mapas
+  participant D as pedidos.json
+  participant B as Pasarela QR
+  participant X as Despachador
+  participant S as Suscriptores
+  rect rgb(232, 242, 255)
+    Note over C,B: Camino síncrono: lo necesario para responder
+    C->>P: POST /api/pedidos (Idempotency-Key)
+    P->>M: zona, distancia y tiempo
+    P->>D: guarda PENDIENTE_DE_PAGO y aparta repartidor, stock y cupón
+    P->>B: cobrar, timeout 10 s
+    B-->>P: APROBADO
+    P->>D: CONFIRMADO y PedidoConfirmado en eventosPendientes, en una sola escritura
+    P-->>C: 201 con repartidorId y minutosEstimados
+  end
+  rect rgb(236, 250, 238)
+    Note over D,S: Camino asíncrono: avisar, con reintentos por suscriptor
+    X->>D: lee eventosPendientes
+    par cada suscriptor tiene su propia cola
+      X->>S: AvisoDePedido (push)
+    and
+      X->>S: ComandaACocina (POS)
+    and
+      X->>S: AvisoAppRepartidores (webhook)
+    and
+      X->>S: Seguimiento (SSE)
+    end
+    X->>D: marca el evento como entregado
+    Note over S: Si uno falla, se reintenta solo ese. El pedido ya existe.
   end
 ```
 
@@ -217,6 +290,28 @@ sequenceDiagram
 Nunca se vuelve a cobrar automáticamente: un *timeout* no dice si el cobro ocurrió (Sesión 10). Además, `POST /api/pedidos` acepta el encabezado **`Idempotency-Key`**: si el cliente pulsa "pagar" dos veces por ansiedad (INC-15), recibe la respuesta del primer intento sin volver a crear ni cobrar el pedido.
 
 > **Por qué el repartidor no se asigna por evento.** El contrato exige que la respuesta traiga `repartidorId` y que `REP-1` quede `OCUPADO` enseguida. Como se aparta junto con el pedido guardado y se libera si no hay pago, ya no queda ocupado por un pedido que no existe (D-09). Si no hay repartidores libres, el pedido se confirma sin repartidor, igual que hoy.
+
+**Los estados del pedido y el evento que publica cada cambio.** Un solo vocabulario para todos los módulos (cierra D-14); desde `EN_CAMINO` ya no se puede cancelar:
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDIENTE_DE_PAGO: validar y guardar
+  PENDIENTE_DE_PAGO --> CONFIRMADO: cobro aprobado / PedidoConfirmado
+  PENDIENTE_DE_PAGO --> PAGO_RECHAZADO: rechazo o 503 / PagoRechazado
+  PENDIENTE_DE_PAGO --> PAGO_POR_VERIFICAR: timeout o caída al cobrar
+  PAGO_POR_VERIFICAR --> CONFIRMADO: Operaciones encuentra el cobro
+  PAGO_POR_VERIFICAR --> PAGO_RECHAZADO: el cobro no existe
+  CONFIRMADO --> EN_PREPARACION: restaurante / PedidoEnPreparacion
+  EN_PREPARACION --> LISTO: restaurante / PedidoListoParaRecoger
+  LISTO --> EN_CAMINO: repartidor recoge / PedidoRecogido
+  EN_CAMINO --> ENTREGADO: repartidor entrega / PedidoEntregado
+  CONFIRMADO --> CANCELADO: cliente u Operaciones / PedidoCancelado
+  EN_PREPARACION --> CANCELADO: PedidoCancelado
+  LISTO --> CANCELADO: PedidoCancelado
+  PAGO_RECHAZADO --> [*]
+  ENTREGADO --> [*]
+  CANCELADO --> [*]
+```
 
 **Los eventos del ciclo de vida del pedido.** Se nombran en **pasado** (cuentan algo que ya ocurrió, no ordenan) y llevan los datos que necesitan quienes reaccionan, para que no tengan que volver a leer `pedidos.json`. Todos llevan además `eventoId`, `pedidoId`, `version` del esquema y `ocurridoEn`.
 
@@ -269,7 +364,7 @@ La app de repartidores es de **otra empresa**: ComidaYa es su proveedor. En tér
 POST https://app-repartidores.ejemplo/eventos HTTP/1.1
 Content-Type: application/json
 X-ComidaYa-Event-Id: evt_01JH9X7K2Q
-X-ComidaYa-Timestamp: 1766260800
+X-ComidaYa-Timestamp: 1797796800
 X-ComidaYa-Signature: sha256=3b8f...a91c
 
 {
@@ -330,30 +425,27 @@ X-ComidaYa-Signature: sha256=3b8f...a91c
 
 **Decisión.** `GET /api/pedidos/{id}/seguimiento` con **SSE**: el suscriptor `Seguimiento` escucha los eventos del ciclo de vida y los empuja a las conexiones abiertas de ese pedido (verificando que el pedido sea de quien lo pide). El **push** se mantiene para avisar con la app cerrada, y el *polling* queda solo como respaldo si SSE no conecta, cada 30 s y con `ETag`/`304`. Pasamos de ~800 peticiones por pedido a una conexión y unos 5 mensajes.
 
+La diferencia, para un pedido de unos 40 minutos:
+
+```mermaid
+sequenceDiagram
+  participant F as Frontend
+  participant A as API
+  Note over F,A: Hoy: polling cada 3 s (D-11, INC-20)
+  loop cada 3 s, unas 800 veces
+    F->>A: GET /api/pedidos/{id}
+    A-->>F: el pedido completo, aunque no haya cambiado
+  end
+  Note over F,A: Propuesta: SSE
+  F->>A: GET /api/pedidos/{id}/seguimiento (Bearer, se verifica el dueño)
+  A-->>F: estado actual
+  A-->>F: EN_PREPARACION
+  A-->>F: LISTO
+  A-->>F: EN_CAMINO
+  A-->>F: ENTREGADO y se cierra la conexión
+```
+
 **Autenticación.** La API usa `authorization: Bearer` y el `EventSource` del navegador no permite enviar esa cabecera. Por eso el frontend lee el flujo con `fetch` y se reconecta por su cuenta; al reconectar recibe primero el estado actual. No ponemos el token en la URL, porque quedaría en los registros del servidor.
-
-### 3.5 Observabilidad, SLI/SLO y alertas
-
-Para evitar fallas silenciosas como las de D-06 y D-09, cada frontera nueva expone métricas mínimas con `pedidoId` y `restauranteId` como contexto de trazabilidad:
-
-| Indicador (SLI) | Objetivo (SLO) | Condición de alerta | Acción esperada |
-|---|---|---|---|
-| Antigüedad de la última carta buena por local (`pos_carta_antiguedad_seg`) | $\le 5\text{ min}$ (p99) | $> 30\text{ min}$ | Avisar a Operaciones; verificar disponibilidad del POS |
-| Latencia de `POST /api/pedidos` (sin POS ni push) | $< 800\text{ ms}$ (p95) | $> 2\text{ s}$ por 5 min | Revisar pasarela QR y proveedor de mapas |
-| Tiempo `PedidoConfirmado` → `ComandaRecibidaPorCocina` | $< 15\text{ s}$ (p95) | $> 2\text{ min}$ | Revisar cola del despachador y estado del POS |
-| Eventos en `eventosPendientes` con más de 1 min | $0$ en régimen normal | $> 5$ eventos | Verificar que el despachador no esté detenido |
-| Eventos en cola de errores (`ComandaNoEntregada`, `Liquidacion`) | $0$ sin atender | $\ge 1$ evento | Alerta inmediata a Operaciones para reproceso o carga manual |
-| Pedidos en `PAGO_POR_VERIFICAR` | Resuelto en $< 10\text{ min}$ | $> 10\text{ min}$ | Conciliar contra la pasarela usando el `pedidoId` de la glosa |
-
-### 3.6 Estrategia de pruebas y verificación
-
-| Tipo de prueba | Qué valida | Ejemplo concreto |
-|---|---|---|
-| **Caracterización** (caja negra) | Congela el comportamiento actual de v0 antes de refactorizar | Menú R-03, carrito `PLT002`, pedido con `PUSH_FALLA=true` |
-| **Unitarias de `TraductorPos`** | Reglas puras del legado sin levantar HTTP | Coma decimal (`35,50` → `35.5`), saltos `\r\n`, columna faltante, `ERR;SISTEMA OCUPADO` |
-| **Integración de ACL y Outbox** | Resiliencia ante lentitud, caídas y reintentos | Simular *timeout* de 30 s en comanda → `ComandaIncierta`, **sin** reintento automático |
-| **Contrato del consumidor** | Compatibilidad con la app externa de repartidores | Verificar en CI que `GET /api/repartidores/v1/entregas` cumple `contratos/app-repartidores.v1.json` |
-| **Regla de arquitectura** | Impide regresiones hacia el legado o `pedidos.json` | Fallar `pnpm test` si fuera de `src/integraciones/pos/` aparece `/pos/`, `posLocal` o `split(';')`, o si fuera de `src/pedidos/` se accede a `pedidos.json` |
 
 ---
 
@@ -515,6 +607,7 @@ C4Component
       Component(subApp, "AvisoAppRepartidores", "Suscriptor", "Webhook firmado a la otra empresa")
       Component(subAviso, "AvisoDePedido", "Suscriptor", "Push al cliente y al restaurante")
       Component(subSeg, "Seguimiento", "Suscriptor + SSE", "Empuja los cambios de estado al cliente")
+      Component(subAlerta, "AlertaOperaciones", "Suscriptor", "ComandaNoEntregada → aviso a Operaciones")
     }
     Boundary(g2, "Pedidos y eventos") {
       Component(consulta, "ConsultaDePedidos", "Puerto de lectura", "Lo único que otros módulos ven de los pedidos")
@@ -554,6 +647,7 @@ C4Component
   Rel(bus, subSeg, "Entrega")
   Rel(bus, subApp, "Entrega")
   Rel(bus, subLiq, "Entrega")
+  Rel(bus, subAlerta, "Entrega")
   Rel(subComanda, pedidos, "Informa el resultado")
   Rel(subApp, appRep, "Avisa", "Webhook")
   Rel(subComanda, puertoCocina, "Usa")
@@ -579,6 +673,7 @@ C4Component
 | `AvisoDePedido` | Avisar por push en cada evento relevante | Servicio push |
 | `Seguimiento` | Empujar los cambios de estado por SSE | — |
 | `AvisoAppRepartidores` | Avisar a la otra empresa las entregas asignadas, listas y canceladas | App de repartidores |
+| `AlertaOperaciones` | Avisar a Operaciones cuando una comanda no llegó o no se sabe si llegó (`ComandaNoEntregada`) | Panel de Operaciones, cola de errores |
 | `Liquidacion` / `Calificaciones` | Reaccionar a las entregas | `ConsultaDePedidos` |
 | `ConsultaDePedidos` | Puerto de solo lectura sobre los pedidos (Pedidos es el único que escribe) | Datos (fs) |
 | `RepartidoresV1Controller` + `EntregaV1Mapper` | API versionada para la app externa | `ConsultaDePedidos`, `PedidosService` (que es quien publica) |
@@ -601,6 +696,18 @@ C4Component
 | **Fuera de nuestra lente:** `GET /api/pedidos/{id}` no verifica que el pedido sea de quien lo pide (INC-10) y `PATCH …/estado` no verifica el rol (INC-22). El endpoint SSE no debe heredar ese problema. | Alta / alto | Nuestro `Seguimiento` verifica el dueño del pedido antes de abrir el *stream*. El resto lo debe resolver el equipo de seguridad. |
 | **Fuera de nuestra lente:** el reembolso al cancelar no existe (INC-13). Nuestro `PedidoCancelado` garantiza que Pagos se entere, pero no que devuelva el dinero. | Alta / alto | Coordinar con quien tenga Pagos: el suscriptor de reembolso se engancha al evento sin tocar Pedidos. |
 
+
+**Cómo nos daríamos cuenta.** Para evitar fallas silenciosas como las de D-06 y D-09, cada frontera nueva expone métricas mínimas con `pedidoId` y `restauranteId` como contexto de trazabilidad:
+
+| Indicador (SLI) | Objetivo (SLO) | Condición de alerta | Acción esperada |
+|---|---|---|---|
+| Antigüedad de la última carta buena por local (`pos_carta_antiguedad_seg`) | ≤ 5 min (p99) | > 30 min | Avisar a Operaciones; verificar disponibilidad del POS |
+| Latencia de `POST /api/pedidos` (sin POS ni push) | < 800 ms (p95) | > 2 s por 5 min | Revisar pasarela QR y proveedor de mapas |
+| Tiempo `PedidoConfirmado` → `ComandaRecibidaPorCocina` | < 15 s (p95) | > 2 min | Revisar cola del despachador y estado del POS |
+| Eventos en `eventosPendientes` con más de 1 min | 0 en régimen normal | > 5 eventos | Verificar que el despachador no esté detenido |
+| Eventos en cola de errores (`ComandaNoEntregada`, `Liquidacion`) | 0 sin atender | ≥ 1 evento | Alerta inmediata a Operaciones para reproceso o carga manual |
+| Pedidos en `PAGO_POR_VERIFICAR` | Resuelto en < 10 min | > 10 min | Conciliar contra la pasarela usando el `pedidoId` de la glosa |
+
 ---
 
 ## 7. Fuentes
@@ -617,4 +724,4 @@ C4Component
 - Ian Robinson, "Consumer-Driven Contracts: A Service Evolution Pattern" (2006).
 - Chris Richardson, patrón *Transactional Outbox* (microservices.io).
 - Gregor Hohpe y Bobby Woolf, *Enterprise Integration Patterns* (2003): *Idempotent Receiver*, *Dead Letter Channel*.
-- **Uso de IA:** usamos un asistente (Claude, de Anthropic) para recorrer el código de la zona, ejecutar las reproducciones con el arnés de pruebas (`test/ayudas/entorno.ts`), ordenar las opciones de los ADR y proponer la redacción. Los resultados de las columnas "Cómo lo comprobaron" salen de esas ejecuciones (datos temporales y simuladores propios, sin tocar `datos/`). **Verificamos nosotros** cada evidencia abriendo el archivo en la línea citada del v0 y repetimos las peticiones de la sección 2 con `pnpm simuladores` y `pnpm start`.
+- **Uso de IA:** usamos un asistente (Claude, de Anthropic) para recorrer el código de la zona, ejecutar las reproducciones con el arnés de pruebas (`test/ayudas/entorno.ts`), ordenar las opciones de los ADR, proponer la redacción y dibujar los diagramas de secuencia, de estados y de flujo de las secciones 1, 3.1, 3.3 y 3.4. Revisamos que cada diagrama diga lo mismo que el código citado y que la propuesta escrita. Los resultados de las columnas "Cómo lo comprobaron" salen de esas ejecuciones (datos temporales y simuladores propios, sin tocar `datos/`). **Verificamos nosotros** cada evidencia abriendo el archivo en la línea citada del v0 y repetimos las peticiones de la sección 2 con `pnpm simuladores` y `pnpm start`.
