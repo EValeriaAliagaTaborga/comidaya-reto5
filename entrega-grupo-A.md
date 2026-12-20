@@ -416,7 +416,7 @@ X-ComidaYa-Signature: sha256=3b8f...a91c
 1. **Versión en la ruta** (`/v1/`), visible y fácil de probar (la opción que usó Cupo en S8).
 2. **Dentro de v1 solo se agregan campos**; nunca se renombra ni se quita uno. Le pedimos a la app que ignore los campos que no conoce (*lector tolerante*).
 3. Un cambio que rompe es una **v2 en paralelo**: la v1 sigue funcionando al menos 6 meses, responde con los encabezados `Deprecation` y `Sunset`, y el cambio se anuncia en un registro de cambios.
-4. **Contrato guiado por el consumidor** (Robinson, S8): la empresa de la app escribe en `contratos/app-repartidores.v1.json` **qué campos usa**; ComidaYa lo verifica en cada build. Si alguien cambia algo que la app usa, el build falla antes de producción. Lo que nadie pide se puede cambiar libremente.
+4. **Contrato guiado por el consumidor** (Robinson, S8): la empresa de la app escribe en `contratos/app-repartidores.v1.json` **qué campos usa**; ComidaYa lo verifica en cada build. Si alguien cambia algo que la app usa, el build falla antes de producción. Lo interno, que no se publica en v1, se puede cambiar libremente; un campo ya publicado sigue la regla 2 aunque la empresa no lo haya declarado.
 5. La ruta actual `/api/repartidor/*` se trata como **v0**: se mantiene con su forma de hoy mientras la empresa migra a v1 (Strangler otra vez) y se retira en la fecha acordada. Ni v0 ni v1 muestran pedidos con el pago pendiente, por verificar o rechazado.
 
 #### Seguimiento del pedido en tiempo real
