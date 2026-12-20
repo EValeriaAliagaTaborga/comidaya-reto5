@@ -496,6 +496,26 @@ sequenceDiagram
 
 **Autenticación.** La API usa `authorization: Bearer` y el `EventSource` del navegador no permite enviar esa cabecera. Por eso el frontend lee el flujo con `fetch` y se reconecta por su cuenta; al reconectar recibe primero el estado actual. No ponemos el token en la URL, porque quedaría en los registros del servidor.
 
+**Así resuelve la propuesta cada problema del diagnóstico.**
+
+| Problema | Qué lo resuelve | Dónde |
+|---|---|---|
+| D-01 | Solo `src/integraciones/pos/` conoce el POS; el resto usa dos puertos | 3.1, 3.2 |
+| D-02 | `TraductorPos` convierte la coma decimal y valida el precio | 3.1 |
+| D-03 | Nombres y categorías propios; `comandaPos` deja de salir en las API | 3.1, 3.4 |
+| D-04 | Un solo traductor, que lee la cabecera y acepta `\n` y `\r\n` | 3.1 |
+| D-05 | Al confirmar, la disponibilidad se valida contra la caché de la carta | 3.1, 3.3 |
+| D-06 | La ACL revisa el código HTTP y el prefijo: `CartaNoDisponible` en vez de un menú vacío, y `ComandaNoEntregada` con alerta | 3.1, 3.3 |
+| D-07 | Carta en caché 60 s, *timeout* en cada llamada al POS y comanda fuera de la confirmación | 3.1, 3.3 |
+| D-08 | El push pasa a un suscriptor (`AvisoDePedido`): si falla, el pedido sigue | 3.3 |
+| D-09 | Se guarda antes de cobrar, y el evento se escribe junto con el pedido (bandeja de salida) | 3.3 |
+| D-10 | Pedidos publica eventos y no conoce a quienes los escuchan | 3.3 |
+| D-11 | Cada cambio de estado publica un evento y llega al cliente por SSE | 3.3, 3.4 |
+| D-12 | API `/v1` con formato propio y contrato guiado por el consumidor | 3.4 |
+| D-13 | Pedidos es el único dueño de `pedidos.json`; los demás leen por `ConsultaDePedidos` | 3.3 |
+| D-14 | Un solo vocabulario de estados y `EntregaV1Mapper` para los estados públicos | 3.3, 3.4 |
+| D-15 | Cancelar libera al repartidor y publica `PedidoCancelado`; el reembolso en sí queda fuera de nuestra lente (ver Riesgos) | 3.3 |
+
 ---
 
 ## 4. Decisiones (ADR)
