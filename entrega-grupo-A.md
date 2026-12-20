@@ -14,10 +14,10 @@
 
 | Integrante | Rol en el grupo | Secciones que escribió |
 |---|---|---|
-| Aliaga Taborga Ericka Valeria | *(por definir)* | *(por definir)* |
-| Alvarado Ramos Juan José | *(por definir)* | *(por definir)* |
-| Apaza Cora Mónica Gabriela | *(por definir)* | *(por definir)* |
-| Araya Cory Albert Omar | *(por definir)* | *(por definir)* |
+| Aliaga Taborga Ericka Valeria | Arquitecta (decisiones, sección 4) | *(por definir)* |
+| Alvarado Ramos Juan José | Documentador (C4, sección 5) | *(por definir)* |
+| Apaza Cora Mónica Gabriela | Analista (diagnóstico, secciones 1 y 2) | *(por definir)* |
+| Araya Cory Albert Omar | Abogado del diablo (riesgos, sección 6) | *(por definir)* |
 
 **Alcance.** Miramos cómo ComidaYa se integra con el **POS legado** de los restaurantes grandes (Pollos Copacabana) y cómo se comunican los módulos entre sí y con la **app de repartidores** de otra empresa: `src/restaurantes/`, `src/carrito/`, `src/pedidos/`, `src/notificaciones/`, `src/repartidor/`, `src/reportes/`, `src/calificaciones/`, `public/app.js` y `simuladores/pos-legado.ts`. Todas las líneas citadas son las del **ComidaYa v0** entregado por el docente.
 
