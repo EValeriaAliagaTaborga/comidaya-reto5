@@ -233,18 +233,10 @@ Retiramos el acceso directo al POS desde los **tres lugares** que lo usan (D-01)
 
 ```mermaid
 flowchart LR
-  subgraph Hoy
-    M1[Menú] -- "fetch + split(';')" --> P1[(POS)]
-    C1[Carrito] -- "fetch + split(';')" --> P1
-    D1[Pedidos] -- "fetch comanda" --> P1
-  end
-  subgraph Al final
-    M2[Menú] --> A[ACL del POS<br>src/integraciones/pos]
-    C2[Carrito] --> A
-    S[Suscriptor ComandaACocina] --> A
-    A --> P2[(POS)]
-  end
+  F0["0<br>Caracterizar"] --> F1["1<br>Crear la ACL"] --> F2["2<br>Migrar el menú"] --> F3["3<br>Migrar el carrito"] --> F4["4<br>Migrar la comanda"] --> F5["5<br>Borrar lo viejo"]
 ```
+
+Vamos de lo menos riesgoso a lo más riesgoso, y cada fase se puede desplegar sola. La red de seguridad en todas es `pnpm test:contrato`; lo que la propuesta cambia a propósito está explicado en Riesgos.
 
 | Fase | Qué se hace | Por qué en este orden | Red de seguridad y vuelta atrás |
 |---|---|---|---|
