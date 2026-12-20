@@ -25,7 +25,7 @@
 
 | Problema central | Incidentes | Solución propuesta | Resultado esperado |
 |---|---|---|---|
-| El protocolo del POS legado está disperso, mal traducido, sin caché ni *timeout* | INC-02, INC-15, INC-24 | **Capa Anticorrupción (ACL)** en `src/integraciones/pos/` + **Strangler Fig** en fases (de la 0 a la 5) con *feature toggles* | Precios correctos (`35,50`), un solo lugar de traducción y consultas al POS reducidas a 1 por local cada 5 min |
+| El protocolo del POS legado está disperso, mal traducido, sin caché ni *timeout* | INC-02, INC-15, INC-24 | **Capa Anticorrupción (ACL)** en `src/integraciones/pos/` + **Strangler Fig** en fases (de la 0 a la 5) con *feature toggles* | Precios correctos (`35,50`), un solo lugar de traducción y consultas al POS reducidas a 1 por local cada 60 s como máximo |
 | Confirmar un pedido depende síncronamente del push y del POS, y cobra antes de guardar | INC-07, INC-15 | **Nuevo orden** (`PENDIENTE_DE_PAGO` → cobrar → `CONFIRMADO` + *outbox*) y **eventos de dominio** en proceso | Si cae el push o el POS, el pedido no se pierde ni se duplica el cobro |
 | El cliente consulta cada 3 s para ver cambios de estado | INC-20 | **SSE** (`GET /api/pedidos/{id}/seguimiento`) alimentado por los eventos del pedido | De ~800 peticiones por pedido a 1 conexión y ~5 mensajes |
 | La app externa y otros módulos dependen de `pedidos.json` y de estados internos | INC-27 | **API REST v1** con DTO propio, **contrato guiado por el consumidor**, *webhook* HMAC y puerto `ConsultaDePedidos` (CQS) | Evolución sin romper a la otra empresa y sin exponer datos de pago ni del POS |
@@ -155,7 +155,7 @@ interface CocinaDeRestaurante {         // comando
 
 | Situación | Carta (consulta) | Comanda (comando) |
 |---|---|---|
-| POS normal | Responde desde la caché; si venció, la refresca (una consulta por local cada 5 min como máximo, no una por cliente). | Se envía desde el suscriptor `ComandaACocina` (3.3), fuera de la confirmación. |
+| POS normal | Responde desde la caché; si venció, la refresca (una consulta por local cada 60 s como máximo, no una por cliente). | Se envía desde el suscriptor `ComandaACocina` (3.3), fuera de la confirmación. |
 | POS lento (no responde a tiempo) | *Timeout*; se sirve la **última carta conocida** marcada `desactualizada: true`. El frontend muestra "precios y disponibilidad pueden variar". | *Timeout*: **no se sabe** si llegó, y el POS no reconoce repetidas. No se reintenta: la comanda queda como `ComandaIncierta` y se avisa al restaurante y a Operaciones. |
 | POS caído (503 / sin conexión) | Igual que lento. Si no hay ninguna carta en caché, error explícito `CartaNoDisponible` (el cliente ve "Pollos Copacabana no está recibiendo pedidos ahora"), no un menú vacío con 200. | Es seguro que no llegó: se reintenta con espera creciente (5 s, 30 s, 2 min, 5 min). Tras 5 intentos el evento va a la **cola de errores**, el pedido queda con la comanda `FALLIDA`, se alerta a Operaciones y se avisa al restaurante por push para que la cargue a mano (ver Riesgos). |
 | Al confirmar | La disponibilidad y el precio de los platos del POS se validan **contra la caché** (no contra el POS en línea), lo que cierra D-05 sin volver a poner al POS en el camino crítico. | — |
@@ -164,7 +164,7 @@ interface CocinaDeRestaurante {         // comando
 
 ```mermaid
 flowchart TD
-  A["cartaDe(restauranteId)"] --> B{"¿Hay carta en caché<br>de menos de 5 min?"}
+  A["cartaDe(restauranteId)"] --> B{"¿Hay carta en caché<br>de menos de 60 s?"}
   B -- Sí --> OK["Devuelve la carta<br>desactualizada: false"]
   B -- No --> C["PosHttpClient<br>GET /pos/carta, timeout 2 s"]
   C -- "200 y CSV válido" --> T["TraductorPos traduce<br>y se guarda en la caché"]
@@ -467,15 +467,15 @@ sequenceDiagram
 
 **Opciones consideradas.**
 1. **Una función compartida `parsearCartaPos()` en `utils`.** Barata y corrige el precio, pero solo junta código: el resto de ComidaYa sigue recibiendo códigos, mayúsculas y errores del POS, y nada resuelve la latencia.
-2. **ACL dentro del monolito con caché de lectura** (puertos `CartaDeRestaurante` y `CocinaDeRestaurante`, adaptadores en `src/integraciones/pos/`, carta en caché 5 min por local y "última conocida" si el POS falla).
+2. **ACL dentro del monolito con caché de lectura** (puertos `CartaDeRestaurante` y `CocinaDeRestaurante`, adaptadores en `src/integraciones/pos/`, carta en caché 60 s por local y "última conocida" si el POS falla).
 3. **Sincronización programada**: un proceso importa la carta de cada POS a `platos.json` cada N minutos y ComidaYa nunca lee el POS en línea.
 4. **Un servicio de integración aparte** que exponga la carta ya traducida. Aísla más, pero agrega un despliegue, una red y un equipo que hoy no tenemos, para un solo restaurante con POS.
 
-**Decisión.** Usamos la opción 2. No hacemos la sincronización programada (opción 3) porque consulta el POS de **todos** los locales aunque nadie los esté mirando y mezcla la carta del POS con los platos propios en el mismo archivo; queda registrada como evolución si llegan muchos restaurantes con POS. No creamos un servicio aparte mientras haya un solo tipo de POS.
+**Decisión.** Usamos la opción 2, con la carta en caché **60 s** y no varios minutos: el cliente paga antes de que la cocina reciba la comanda, así que vender un plato agotado sale caro, y una consulta por minuto por local sigue siendo muy poca carga para el POS. La protección cuando el POS cae la da la última carta conocida, no la duración de la caché. No hacemos la sincronización programada (opción 3) porque consulta el POS de **todos** los locales aunque nadie los esté mirando y mezcla la carta del POS con los platos propios en el mismo archivo; queda registrada como evolución si llegan muchos restaurantes con POS. No creamos un servicio aparte mientras haya un solo tipo de POS.
 
 **Consecuencias.**
-- **Gana:** un cambio del POS toca un solo módulo. El cliente ve `Combo familiar · Bs 35,50`. Las consultas al POS bajan de una por vista y por plato agregado a una por local cada 5 min. Con el POS caído, el menú sigue funcionando con la última carta y un aviso.
-- **Paga:** más piezas (dos puertos, cinco clases). La carta puede tener hasta 5 min de atraso: un plato que se agotó en la caja puede venderse en ese intervalo. Hay que mantener la tabla de categorías de cada local.
+- **Gana:** un cambio del POS toca un solo módulo. El cliente ve `Combo familiar · Bs 35,50`. Las consultas al POS bajan de una por vista y por plato agregado a una por local cada 60 s como máximo. Con el POS caído, el menú sigue funcionando con la última carta y un aviso.
+- **Paga:** más piezas (dos puertos, cinco clases). La carta puede tener hasta 60 s de atraso: un plato que se agotó en la caja puede venderse en ese intervalo. Al vencer la caché, quien consulta puede esperar hasta 2 s (el *timeout*) mientras se refresca. Hay que mantener la tabla de categorías de cada local.
 - **Riesgos:** que alguien vuelva a llamar al POS por fuera de la ACL (lo detecta la regla de arquitectura de la fase 5). Que la caché sirva precios viejos por mucho tiempo si el POS cae horas: se detecta con la métrica "minutos desde la última carta buena" por local y una alerta a los 30 min.
 
 ### ADR-002 · Al confirmar un pedido, pedimos lo necesario y avisamos lo demás con eventos y bandeja de salida
@@ -693,7 +693,7 @@ C4Component
 |---|---|---|
 | **Consistencia eventual en la cocina:** el pedido queda `CONFIRMADO` y pagado mientras la comanda todavía no llegó al POS. Si el POS está caído un buen rato, el cliente espera un pedido que nadie está cocinando. | Media / alto | Reintentos con espera creciente; a los 5 intentos, comanda `FALLIDA`, alerta a Operaciones y push al restaurante para cargarla a mano. El seguimiento muestra "esperando a la cocina". Métrica: tiempo entre `PedidoConfirmado` y `ComandaRecibidaPorCocina`. |
 | **Comandas duplicadas:** el POS no es idempotente. Si un envío da *timeout* pero el POS sí la recibió, el reintento la duplica en la cocina. | Media / medio | Reintentar automáticamente solo ante errores que aseguran que no se procesó (503 `ERR;SISTEMA OCUPADO`). Ante un *timeout* (30 s), no reintentar: marcarla como `ComandaIncierta` y avisar al restaurante y a Operaciones. La comanda lleva el id del pedido, así la cocina reconoce una repetida. Se detecta comparando comandas por `pedidoId` en el POS. |
-| **Precios y disponibilidad de la caché desactualizados** hasta 5 min (o más si el POS cae): se puede vender un plato agotado o con un precio viejo. | Media / bajo | TTL corto, aviso "pueden variar" cuando la carta está desactualizada, alerta si una carta tiene más de 30 min. El restaurante rechaza la comanda si no tiene el plato (`ComandaRechazada`). |
+| **Precios y disponibilidad de la caché desactualizados** hasta 60 s (o más si el POS cae): se puede vender un plato agotado o con un precio viejo. | Media / bajo | TTL corto, aviso "pueden variar" cuando la carta está desactualizada, alerta si una carta tiene más de 30 min. El restaurante rechaza la comanda si no tiene el plato (`ComandaRechazada`). |
 | **Cambia el contrato visible:** el menú de Pollos Copacabana pasa a `Combo familiar · 35,5`, con categoría real, y la respuesta del pedido deja de traer `comandaPos`. Además, dos pruebas de contrato miran **inmediatamente** después del `201`: la que busca la comanda en el POS y la que busca los avisos en `notificaciones.log`. El id `PLT001` y el repartidor en la respuesta no cambian. | Alta / medio | Son cambios buscados: se anotan en la caracterización a conciencia. Las dos pruebas se ajustan para **esperar** unos segundos (consistencia eventual). Lo explicamos aquí como pide el `README`. Mientras tanto, `COMANDA_ASINCRONA=no` mantiene el comportamiento viejo. |
 | **Pago por verificar que nadie revisa:** el stock y el cupón siguen apartados y el cliente no sabe si pagó. | Baja / alto | Alerta a Operaciones si un pedido lleva más de 10 min en `PAGO_POR_VERIFICAR`. El cliente recibe el resultado por push. |
 | **Los archivos JSON no tienen transacciones:** pedido, stock y repartidor están en archivos distintos, y una caída entre dos escrituras los deja desiguales. | Media / alto | El pedido manda: al arrancar, una tarea compara y completa lo que falte. La solución de fondo es una base de datos, que no es de nuestra lente. |
@@ -708,7 +708,7 @@ C4Component
 
 | Indicador (SLI) | Objetivo (SLO) | Condición de alerta | Acción esperada |
 |---|---|---|---|
-| Antigüedad de la última carta buena por local (`pos_carta_antiguedad_seg`) | ≤ 5 min (p99) | > 30 min | Avisar a Operaciones; verificar disponibilidad del POS |
+| Antigüedad de la última carta buena por local (`pos_carta_antiguedad_seg`) | ≤ 60 s (p99) | > 30 min | Avisar a Operaciones; verificar disponibilidad del POS |
 | Latencia de `POST /api/pedidos` (sin POS ni push) | < 800 ms (p95) | > 2 s por 5 min | Revisar pasarela QR y proveedor de mapas |
 | Tiempo `PedidoConfirmado` → `ComandaRecibidaPorCocina` | < 15 s (p95) | > 2 min | Revisar cola del despachador y estado del POS |
 | Eventos en `eventosPendientes` con más de 1 min | 0 en régimen normal | > 5 eventos | Verificar que el despachador no esté detenido |
