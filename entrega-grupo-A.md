@@ -113,6 +113,45 @@ Regla que guía cada decisión: **lo necesario para responder, se pide; lo demá
 
 ### 3.1 Capa anticorrupción para el POS
 
+**Cómo es hoy.** Tres piezas hablan directo con el POS y cada una lo traduce a su manera:
+
+```mermaid
+flowchart LR
+  subgraph CY["ComidaYa hoy"]
+    M["RestaurantesController<br>menú"]
+    C["CarritoController<br>agregar plato"]
+    D["PedidosService<br>confirmar pedido"]
+  end
+  P[("POS legado<br>CSV con ;")]
+  M -- "fetch de la carta<br>salta la cabecera, parseFloat" --> P
+  C -- "fetch de la carta<br>busca por prefijo, parseFloat" --> P
+  D -- "fetch de la comanda<br>no revisa si hubo error" --> P
+```
+
+| Pieza | Qué sabe del POS | Qué debería saber |
+|---|---|---|
+| `RestaurantesController` | URL, código del local, CSV con `;`, posición de las columnas, precio como texto, `S`/`N` | Nada: solo pedir "la carta de este restaurante" |
+| `CarritoController` | Lo mismo, traducido con otras reglas (D-04) | Solo "¿este plato existe, cuánto cuesta y está disponible?" |
+| `PedidosService` | URL, código del local, formato de la comanda y de la respuesta `OK;n` | Solo que el pedido se confirmó: de la cocina se encarga otro |
+
+**Cómo queda.** Nadie apunta al POS: todos pasan por un puerto, y solo la ACL conoce el legado:
+
+```mermaid
+flowchart LR
+  M["RestaurantesController"] --> PC{{"CartaDeRestaurante<br>puerto"}}
+  C["CarritoController"] --> PC
+  D["PedidosService<br>valida disponibilidad"] --> PC
+  S["ComandaACocina<br>suscriptor"] --> PK{{"CocinaDeRestaurante<br>puerto"}}
+  subgraph ACL["ACL · src/integraciones/pos"]
+    AC["CartaPosAcl<br>con caché"]
+    AK["CocinaPosAcl"]
+  end
+  AC -. implementa .-> PC
+  AK -. implementa .-> PK
+  AC --> P[("POS legado")]
+  AK --> P
+```
+
 **Dónde vive.** En un módulo nuevo `src/integraciones/pos/`, el **único** lugar de ComidaYa que conoce el POS. El resto del sistema habla con dos **puertos** escritos en el lenguaje de ComidaYa:
 
 ```ts
