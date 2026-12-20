@@ -138,19 +138,28 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  M["RestaurantesController"] --> PC{{"CartaDeRestaurante<br>puerto"}}
-  C["CarritoController"] --> PC
-  D["PedidosService<br>valida disponibilidad"] --> PC
-  S["ComandaACocina<br>suscriptor"] --> PK{{"CocinaDeRestaurante<br>puerto"}}
-  subgraph ACL["ACL · src/integraciones/pos"]
-    AC["CartaPosAcl<br>con caché"]
-    AK["CocinaPosAcl"]
+  subgraph CY["ComidaYa"]
+    M["Menú"]
+    C["Carrito"]
+    D["Pedidos"]
+    S["ComandaACocina"]
   end
-  AC -. implementa .-> PC
-  AK -. implementa .-> PK
-  AC --> P[("POS legado")]
-  AK --> P
+  subgraph ACL["Capa anticorrupción (ACL)"]
+    PC{{"CartaDeRestaurante<br>puerto"}}
+    PK{{"CocinaDeRestaurante<br>puerto"}}
+    T["<b>Traduce</b><br>35,50 → 35.50<br>COMBO → Combo<br>S → disponible"]
+  end
+  P[("POS legado")]
+  M --> PC
+  C --> PC
+  D --> PC
+  S --> PK
+  PC --> T
+  PK --> T
+  T <-- "formato del POS" --> P
 ```
+
+Los puertos son la entrada: se pide en el lenguaje de ComidaYa. La ACL traduce, y es la única que habla con el POS.
 
 **Dónde vive.** En un módulo nuevo `src/integraciones/pos/`, el **único** lugar de ComidaYa que conoce el POS. El resto del sistema habla con dos **puertos** escritos en el lenguaje de ComidaYa:
 
