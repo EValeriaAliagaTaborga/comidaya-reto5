@@ -585,29 +585,35 @@ sequenceDiagram
 
 ### 5.1 Contexto (nivel 1)
 
+Azul oscuro: personas. Azul: ComidaYa. Gris: sistemas externos.
+
 ```mermaid
-C4Context
-  title ComidaYa · Contexto (propuesta)
-  Person(cliente, "Cliente", "Pide comida y sigue su pedido")
-  Person(operaciones, "Operaciones", "Supervisa pedidos y liquida a los restaurantes")
-  Person(restaurante, "Restaurante", "Recibe pedidos y los prepara")
-  System_Ext(mapas, "Proveedor de mapas", "Distancia y tiempo por calle")
-  System(comidaya, "ComidaYa", "Plataforma de pedidos a domicilio")
-  System_Ext(pasarela, "Pasarela de pago QR", "Cobra al cliente")
-  System_Ext(push, "Servicio de notificaciones push", "Avisos al celular")
-  System_Ext(appRep, "App de repartidores", "La desarrolla otra empresa")
-  System_Ext(pos, "POS legado", "Carta y cocina de los locales grandes. CSV con ';'")
-  Person(repartidor, "Repartidor", "Recoge y entrega pedidos")
-  Rel(cliente, comidaya, "Pide y sigue su pedido", "HTTPS + SSE")
-  Rel(restaurante, comidaya, "Prepara pedidos", "HTTPS")
-  Rel(operaciones, comidaya, "Supervisa y liquida", "HTTPS")
-  Rel(repartidor, appRep, "Usa")
-  Rel(comidaya, pos, "Lee la carta y envía comandas", "HTTP + CSV/texto")
-  Rel(comidaya, pasarela, "Cobra", "HTTP + JSON")
-  Rel(comidaya, mapas, "Calcula distancias", "HTTP + JSON")
-  Rel(comidaya, push, "Envía avisos", "HTTP")
-  BiRel(appRep, comidaya, "Consulta y confirma entregas; recibe avisos", "API v1 · Webhook v1")
-  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+flowchart LR
+  CLI(["<b>Cliente</b><br>pide y sigue su pedido"])
+  RES(["<b>Restaurante</b><br>prepara los pedidos"])
+  OPE(["<b>Operaciones</b><br>supervisa y liquida"])
+  CY["<b>ComidaYa</b><br>plataforma de pedidos<br>a domicilio"]
+  POS["<b>POS legado</b><br>carta y cocina de<br>los locales grandes"]
+  QR["<b>Pasarela de pago QR</b><br>cobra al cliente"]
+  MAP["<b>Proveedor de mapas</b><br>distancia y tiempo"]
+  PUSH["<b>Servicio push</b><br>avisos al celular"]
+  APP["<b>App de repartidores</b><br>la desarrolla otra empresa"]
+  REP(["<b>Repartidor</b><br>recoge y entrega"])
+  CLI -- "pide y sigue<br>HTTPS + SSE" --> CY
+  RES -- "prepara pedidos<br>HTTPS" --> CY
+  OPE -- "supervisa y liquida<br>HTTPS" --> CY
+  CY -- "lee la carta, envía comandas<br>HTTP + CSV/texto" --> POS
+  CY -- "cobra<br>HTTP + JSON" --> QR
+  CY -- "calcula distancias<br>HTTP + JSON" --> MAP
+  CY -- "envía avisos<br>HTTP" --> PUSH
+  CY <-- "entregas y avisos<br>API v1 · Webhook v1" --> APP
+  REP -- "usa" --> APP
+  classDef persona fill:#08427b,stroke:#052e56,color:#fff
+  classDef sistema fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef externo fill:#6b6b6b,stroke:#4a4a4a,color:#fff
+  class CLI,RES,OPE,REP persona
+  class CY sistema
+  class POS,QR,MAP,PUSH,APP externo
 ```
 
 | Elemento | Tipo | Relación principal |
@@ -626,32 +632,34 @@ C4Context
 ### 5.2 Contenedores (nivel 2)
 
 ```mermaid
-C4Container
-  title ComidaYa · Contenedores (propuesta)
-  Person(cliente, "Cliente")
-  System_Ext(appRep, "App de repartidores")
-  System_Ext(pos, "POS legado")
-  System_Ext(pasarela, "Pasarela QR")
-  System_Ext(mapas, "Proveedor de mapas")
-  System_Ext(push, "Servicio push")
-  System_Boundary(b, "ComidaYa") {
-    Container(web, "Frontend web", "HTML + JavaScript", "Menú, carrito, pedido y seguimiento por SSE")
-    Container(api, "API", "NestJS 11", "Pedidos, ACL del POS, bus y despachador de eventos, API v1 de repartidores")
-    ContainerDb(datos, "Datos", "Archivos JSON", "Pedidos con sus eventos pendientes, cola de errores, pagos, carritos, usuarios, restaurantes")
-    Boundary(copia, "Copia de la carta") {
-      ContainerDb(cache, "Caché de cartas", "Memoria + archivo", "Última carta traducida de cada local con POS")
-    }
-  }
-  Rel(cliente, web, "Usa", "HTTPS")
-  Rel(web, api, "Llama y se suscribe al seguimiento", "HTTP + JSON · SSE")
-  Rel(api, datos, "Lee y escribe", "fs")
-  Rel(api, cache, "Lee la carta", "memoria")
-  Rel(api, pos, "Carta y comandas", "HTTP + CSV/texto")
-  Rel(api, push, "Envía avisos", "HTTP")
-  Rel(api, pasarela, "Cobra", "HTTP + JSON")
-  Rel(api, mapas, "Distancias", "HTTP + JSON")
-  BiRel(appRep, api, "Entregas y avisos", "HTTPS · /v1, webhook HMAC")
-  UpdateLayoutConfig($c4ShapeInRow="6", $c4BoundaryInRow="1")
+flowchart LR
+  CLI(["<b>Cliente</b>"])
+  subgraph CY["ComidaYa"]
+    WEB["<b>Frontend web</b><br>HTML + JavaScript"]
+    API["<b>API</b><br>NestJS 11<br>pedidos, ACL del POS,<br>eventos y API v1"]
+    DAT[("<b>Datos</b><br>archivos JSON")]
+    CAC[("<b>Caché de cartas</b><br>memoria + archivo")]
+  end
+  POS["<b>POS legado</b>"]
+  QR["<b>Pasarela QR</b>"]
+  MAP["<b>Proveedor de mapas</b>"]
+  PUSH["<b>Servicio push</b>"]
+  APP["<b>App de repartidores</b>"]
+  CLI -- "usa<br>HTTPS" --> WEB
+  WEB -- "llama y sigue el pedido<br>HTTP + JSON · SSE" --> API
+  DAT <-- "lee y escribe<br>fs" --> API
+  CAC <-- "lee y guarda la carta<br>memoria + fs" --> API
+  API -- "carta y comandas<br>HTTP + CSV/texto" --> POS
+  API -- "cobra<br>HTTP + JSON" --> QR
+  API -- "distancias<br>HTTP + JSON" --> MAP
+  API -- "avisos<br>HTTP" --> PUSH
+  API <-- "entregas y avisos<br>HTTPS /v1 · webhook HMAC" --> APP
+  classDef persona fill:#08427b,stroke:#052e56,color:#fff
+  classDef contenedor fill:#1f6fb5,stroke:#14507f,color:#fff
+  classDef externo fill:#6b6b6b,stroke:#4a4a4a,color:#fff
+  class CLI persona
+  class WEB,API,DAT,CAC contenedor
+  class POS,QR,MAP,PUSH,APP externo
 ```
 
 | Contenedor | Tecnología | Responsabilidad | Se comunica con (protocolo) |
@@ -665,67 +673,73 @@ El despachador de eventos **no** es un contenedor, porque corre dentro de la API
 
 ### 5.3 Componentes (nivel 3) de la zona del reto
 
+Para que se lea mejor, el nivel 3 va en dos vistas de la misma API.
+
+**Vista A · La integración con el POS.** Nada del dominio apunta al POS: todo pasa por los dos puertos.
+
 ```mermaid
-C4Component
-  title ComidaYa · Componentes de la integración con el POS y la comunicación del pedido
-  System_Ext(appRep, "App de repartidores")
-  Container_Boundary(api, "API") {
-    Boundary(g1, "Suscriptores y API para terceros") {
-      Component(subLiq, "Liquidacion / Calificaciones", "Suscriptores", "Reaccionan a PedidoEntregado")
-      Component(apiV1, "RepartidoresV1Controller + EntregaV1Mapper", "API versionada", "Formato propio y estados públicos")
-      Component(subApp, "AvisoAppRepartidores", "Suscriptor", "Webhook firmado a la otra empresa")
-      Component(subAviso, "AvisoDePedido", "Suscriptor", "Push al cliente y al restaurante")
-      Component(subSeg, "Seguimiento", "Suscriptor + SSE", "Empuja los cambios de estado al cliente")
-      Component(subAlerta, "AlertaOperaciones", "Suscriptor", "ComandaNoEntregada → aviso a Operaciones")
-    }
-    Boundary(g2, "Pedidos y eventos") {
-      Component(consulta, "ConsultaDePedidos", "Puerto de lectura", "Lo único que otros módulos ven de los pedidos")
-      Component(pedidos, "PedidosService", "Servicio de aplicación", "Comando ConfirmarPedido: validar, guardar, cobrar, publicar")
-      Component(bus, "BusDeEventos + BandejaDeSalida", "Publicador", "Guarda y despacha eventos del pedido")
-    }
-    Boundary(g3, "Quienes necesitan el POS y sus puertos") {
-      Component(menu, "RestaurantesController / CarritoController", "Nest controllers", "Menú y carrito")
-      Component(puertoCarta, "CartaDeRestaurante", "Puerto (consulta)", "cartaDe(restauranteId)")
-      Component(subComanda, "ComandaACocina", "Suscriptor", "PedidoConfirmado → comanda al POS")
-      Component(puertoCocina, "CocinaDeRestaurante", "Puerto (comando)", "enviarComanda(pedido)")
-    }
-    Boundary(g4, "ACL del POS · src/integraciones/pos") {
-      Component(aclCarta, "CartaPosAcl", "Adaptador ACL", "Carta del POS en el lenguaje de ComidaYa, con caché")
-      Component(traductor, "TraductorPos", "Funciones puras", "Columnas, coma decimal, S/N, nombres, categorías")
-      Component(aclCocina, "CocinaPosAcl", "Adaptador ACL", "Arma la comanda y traduce OK/ERR")
-    }
-    Boundary(g5, "Transporte de la ACL") {
-      Component(cliente, "PosHttpClient", "Cliente HTTP", "Transporte con timeout: 2 s carta, 30 s comanda")
-    }
-  }
-  System_Boundary(ext, "Sistema externo") {
-    System_Ext(pos, "POS legado")
-  }
-  Rel(menu, puertoCarta, "Usa")
-  Rel(pedidos, puertoCarta, "Valida disponibilidad y precio")
-  Rel(pedidos, bus, "Publica PedidoConfirmado, …")
-  Rel(aclCarta, puertoCarta, "Implementa")
-  Rel(aclCocina, puertoCocina, "Implementa")
-  Rel(aclCarta, traductor, "Usa")
-  Rel(aclCocina, traductor, "Usa")
-  Rel(aclCarta, cliente, "Usa")
-  Rel(aclCocina, cliente, "Usa")
-  Rel(cliente, pos, "GET /pos/carta · POST /pos/comanda", "HTTP")
-  Rel(bus, subComanda, "Entrega")
-  Rel(bus, subAviso, "Entrega")
-  Rel(bus, subSeg, "Entrega")
-  Rel(bus, subApp, "Entrega")
-  Rel(bus, subLiq, "Entrega")
-  Rel(bus, subAlerta, "Entrega")
-  Rel(subComanda, pedidos, "Informa el resultado")
-  Rel(subApp, appRep, "Avisa", "Webhook")
-  Rel(subComanda, puertoCocina, "Usa")
-  Rel(subLiq, consulta, "Lee")
-  Rel(apiV1, consulta, "Lee")
-  Rel(apiV1, pedidos, "Recoger, entregar")
-  Rel(appRep, apiV1, "GET /v1/entregas", "HTTPS")
-  UpdateLayoutConfig($c4ShapeInRow="5", $c4BoundaryInRow="1")
+flowchart LR
+  subgraph API["API"]
+    MEN["<b>RestaurantesController</b><br><b>CarritoController</b><br>menú y carrito"]
+    PED["<b>PedidosService</b><br>confirma el pedido"]
+    COM["<b>ComandaACocina</b><br>suscriptor de PedidoConfirmado"]
+    PC{{"<b>CartaDeRestaurante</b><br>puerto"}}
+    PK{{"<b>CocinaDeRestaurante</b><br>puerto"}}
+    subgraph ACL["ACL · src/integraciones/pos"]
+      AC["<b>CartaPosAcl</b><br>con caché"]
+      AK["<b>CocinaPosAcl</b><br>arma la comanda"]
+      TR["<b>TraductorPos</b><br>reglas de traducción"]
+      HT["<b>PosHttpClient</b><br>HTTP con timeout"]
+    end
+  end
+  POS["<b>POS legado</b>"]
+  MEN -- "pide la carta" --> PC
+  PED -- "valida disponibilidad" --> PC
+  COM -- "envía la comanda" --> PK
+  PC -. "lo implementa" .-> AC
+  PK -. "lo implementa" .-> AK
+  AC -- "usa" --> TR
+  AK -- "usa" --> TR
+  AC -- "usa" --> HT
+  AK -- "usa" --> HT
+  HT -- "carta y comanda<br>HTTP" --> POS
+  classDef componente fill:#85bbf0,stroke:#5d82a8,color:#000
+  classDef externo fill:#6b6b6b,stroke:#4a4a4a,color:#fff
+  class MEN,PED,COM,PC,PK,AC,AK,TR,HT componente
+  class POS externo
 ```
+
+**Vista B · Los eventos y la API para repartidores.** Pedidos publica y no conoce a quienes escuchan. `ComandaACocina` es la misma de la vista A.
+
+```mermaid
+flowchart LR
+  APP["<b>App de repartidores</b>"]
+  subgraph API["API"]
+    V1["<b>RepartidoresV1Controller</b><br><b>EntregaV1Mapper</b><br>API versionada"]
+    CON["<b>ConsultaDePedidos</b><br>puerto de solo lectura"]
+    PED["<b>PedidosService</b><br>único que escribe pedidos"]
+    BUS["<b>BusDeEventos</b><br><b>BandejaDeSalida</b><br>guarda y reparte eventos"]
+    subgraph SUS["Suscriptores"]
+      COM["<b>ComandaACocina</b><br>comanda al POS"]
+      AVI["<b>AvisoDePedido</b><br>push"]
+      SEG["<b>Seguimiento</b><br>SSE al cliente"]
+      ALE["<b>AlertaOperaciones</b><br>comanda no entregada"]
+      LIQ["<b>Liquidacion</b><br><b>Calificaciones</b><br>pedido entregado"]
+      SAP["<b>AvisoAppRepartidores</b><br>webhook firmado a la app"]
+    end
+  end
+  APP -- "GET /v1/entregas<br>recoger y entregar<br>HTTPS" --> V1
+  V1 -- "lee" --> CON
+  V1 -- "recoger, entregar" --> PED
+  PED -- "publica" --> BUS
+  BUS -- "entrega" --> COM & AVI & SEG & ALE & LIQ & SAP
+  classDef componente fill:#85bbf0,stroke:#5d82a8,color:#000
+  classDef externo fill:#6b6b6b,stroke:#4a4a4a,color:#fff
+  class V1,CON,PED,BUS,COM,AVI,SEG,ALE,LIQ,SAP componente
+  class APP externo
+```
+
+Para no recargar el dibujo, dos relaciones van solo en la tabla: `ComandaACocina` informa el resultado a `PedidosService`, y `Liquidacion` / `Calificaciones` leen de `ConsultaDePedidos`.
 
 | Componente | Responsabilidad | Depende de |
 |---|---|---|
