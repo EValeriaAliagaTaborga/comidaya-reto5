@@ -109,7 +109,7 @@ Para reproducir: Terminal 1 `pnpm simuladores`, Terminal 2 `pnpm start` (o `PUSH
 - **Hacia el POS** (ComidaYa es cliente de un sistema que no controla): una **capa anticorrupción** que traduce el POS a nuestro lenguaje en un solo lugar, con caché y *timeout*, y que reemplazamos de a un consumidor con **Strangler Fig**.
 - **Hacia los módulos internos y la app de repartidores** (ComidaYa es proveedor): **eventos** para todo lo que es "avisar", **consultas de solo lectura** en lugar de leer `pedidos.json`, y una **API versionada** con contrato guiado por el consumidor.
 
-Regla que guía cada decisión: **lo necesario para responder, se pide; lo demás, se avisa** (Sesión 8).
+Regla que guía cada decisión: **lo necesario para responder, se pide; lo demás, se avisa**.
 
 ### 3.1 Capa anticorrupción para el POS
 
@@ -249,7 +249,7 @@ Vamos de lo menos riesgoso a lo más riesgoso, y cada fase se puede desplegar so
 
 | Fase | Qué se hace | Por qué en este orden | Red de seguridad y vuelta atrás |
 |---|---|---|---|
-| 0 | **Pruebas de caracterización** por HTTP (caja negra, como en S7): menú de R-03 (nombres, precios, categoría, disponibilidad), agregar `PLT002`, pedido a R-03 con comanda, POS caído (menú `200` vacío, pedido `201` con `"SISTEMA OCUPADO"`), `PUSH_FALLA` (500 con cobro) y la forma de `GET /api/repartidor/pedidos`. Se congela lo que pasa **hoy**, errores incluidos. | Antes de tocar nada hay que saber qué ve el usuario. | `pnpm test:contrato` en verde + las nuevas pruebas en verde. Ningún archivo de `src/` cambia. |
+| 0 | **Pruebas de caracterización** por HTTP (caja negra): menú de R-03 (nombres, precios, categoría, disponibilidad), agregar `PLT002`, pedido a R-03 con comanda, POS caído (menú `200` vacío, pedido `201` con `"SISTEMA OCUPADO"`), `PUSH_FALLA` (500 con cobro) y la forma de `GET /api/repartidor/pedidos`. Se congela lo que pasa **hoy**, errores incluidos. | Antes de tocar nada hay que saber qué ve el usuario. | `pnpm test:contrato` en verde + las nuevas pruebas en verde. Ningún archivo de `src/` cambia. |
 | 1 | Construir la ACL **al lado**: `PosHttpClient`, `TraductorPos`, `CartaPosAcl`, `CocinaPosAcl`, `CacheDeCarta` y los dos puertos. **Nadie la usa todavía.** | Se prueba sola con CSV de ejemplo: coma decimal, `\r\n`, `DISP` desconocido, columna faltante, 503 y *timeout*. | Pruebas unitarias de la ACL. La caracterización no cambia (nadie la usa). |
 | 2 | **Consumidor 1 · el menú**: `RestaurantesController.menu()` pide la carta al puerto `CartaDeRestaurante`. Toggle `POS_ACL_MENU`. | Es solo lectura: el menor riesgo. Si algo sale mal, el pedido sigue igual. | La caracterización detecta los **cambios buscados** (`35,5`, `Combo familiar`, categoría real): se actualizan a conciencia con un comentario `// cambio buscado`. El contrato sigue en verde (pide el id `PLT001`, `precio: 28` y el nombre con `/i`). Como el id no cambia, el carrito viejo sigue funcionando entre esta fase y la siguiente. En ese periodo el menú ya muestra `35,50` y el carrito todavía cobra `35`: por eso la fase 3 va enseguida. `POS_ACL_MENU=no` vuelve al camino viejo sin desplegar. |
 | 3 | **Consumidor 2 · el carrito**: `CarritoController.agregar()` busca el plato en `CartaDeRestaurante` (ya en caché). Toggle `POS_ACL_CARRITO`. | Cambia el precio que se cobra (INC-02 se corrige aquí): va después de ver el menú estable. | Caracterización: `precioUnitario` pasa de `35` a `35.5` (buscado). Consultas al POS por plato agregado: de 1 a 0 (`/_consultas`). `POS_ACL_CARRITO=no` para volver. |
@@ -258,7 +258,7 @@ Vamos de lo menos riesgoso a lo más riesgoso, y cada fase se puede desplegar so
 
 **Qué debe estar listo antes de la fase 4.** El bus, la bandeja de salida y el orden nuevo de la confirmación (guardar antes de cobrar), que se describen en 3.3. Se despliegan aparte y se prueban primero con el aviso push (`AvisoDePedido`), que resuelve D-08: si un push falla, no se pierde una comanda. Recién con eso funcionando se migra la comanda.
 
-**Feature toggles.** Los tres se leen y validan en un solo lugar de configuración (como `CONVALIDADA_CUENTA` en S7): valores `si`/`no`, un valor desconocido no deja arrancar, y el resto del código recibe un booleano. **Desplegar no es activar**: cada fase se despliega apagada, se enciende, y si aparece un problema se apaga cambiando el valor y reiniciando la aplicación, sin desplegar código.
+**Feature toggles.** Los tres se leen y validan en un solo lugar de configuración: valores `si`/`no`, un valor desconocido no deja arrancar, y el resto del código recibe un booleano. **Desplegar no es activar**: cada fase se despliega apagada, se enciende, y si aparece un problema se apaga cambiando el valor y reiniciando la aplicación, sin desplegar código.
 
 **Qué pruebas acompañan al plan.**
 
@@ -330,7 +330,7 @@ sequenceDiagram
 | El banco rechaza el cobro o responde `503` (no cobró) | El pedido pasa a `PAGO_RECHAZADO` y se liberan repartidor, stock y cupón. El carrito se conserva. | `402` "No se pudo cobrar. Puedes intentar de nuevo" |
 | El banco no contesta a tiempo, o ComidaYa se cae mientras cobra (**no sabemos** si cobró) | El pedido pasa a `PAGO_POR_VERIFICAR` y se libera al repartidor; el stock y el cupón siguen apartados. Operaciones busca el cobro en el banco por el id del pedido, que va en la glosa. Si existe, se asigna repartidor y el pedido se confirma; si no, pasa a `PAGO_RECHAZADO`. | `202` "Estamos verificando tu pago" |
 
-Nunca se vuelve a cobrar automáticamente: un *timeout* no dice si el cobro ocurrió (Sesión 10). Además, `POST /api/pedidos` acepta el encabezado **`Idempotency-Key`**: si el cliente pulsa "pagar" dos veces por ansiedad (INC-15), recibe la respuesta del primer intento sin volver a crear ni cobrar el pedido.
+Nunca se vuelve a cobrar automáticamente: un *timeout* no dice si el cobro ocurrió. Además, `POST /api/pedidos` acepta el encabezado **`Idempotency-Key`**: si el cliente pulsa "pagar" dos veces por ansiedad (INC-15), recibe la respuesta del primer intento sin volver a crear ni cobrar el pedido.
 
 > **Por qué el repartidor no se asigna por evento.** El contrato exige que la respuesta traiga `repartidorId` y que `REP-1` quede `OCUPADO` enseguida. Como se aparta junto con el pedido guardado y se libera si no hay pago, ya no queda ocupado por un pedido que no existe (D-09). Si no hay repartidores libres, el pedido se confirma sin repartidor, igual que hoy.
 
@@ -369,9 +369,9 @@ stateDiagram-v2
 | **`PedidoEntregado`** | Pedidos, cuando el repartidor confirma la entrega | `Calificaciones` (habilita calificar) · `Liquidacion` (proyección de ventas del restaurante) · `Seguimiento` · `AvisoDePedido` | `restauranteId`, `repartidorId`, `subtotal` (para la liquidación), hora | `Liquidacion` es crítica para el negocio: va a la cola de errores tras 5 intentos y Operaciones la reprocesa. Todos son idempotentes por `eventoId`. El repartidor se libera en el mismo comando de entregar, porque el contrato lo espera `DISPONIBLE` enseguida. |
 | **`PedidoCancelado`** | Pedidos, al cancelar (cliente u Operaciones) | `Pagos` (reembolso) · `AvisoAppRepartidores` (*webhook* v1) · `Seguimiento` · `AvisoDePedido` (al cliente y al restaurante, que anula la comanda a mano: el POS no tiene anulación) | motivo, quién canceló, `repartidorId`, `pagoId` (solo hacia Pagos) | Va a la cola de errores tras 5 intentos. El repartidor se libera en el mismo comando de cancelar, sin esperar al evento (D-15). El reembolso en sí es de otra lente (INC-13): aquí solo garantizamos que Pagos **se entera**. |
 
-**Cómo se entrega.** Un **bus en el mismo proceso** (como el de Cupo en S8) más una **bandeja de salida** (*transactional outbox*): el evento se guarda dentro del propio pedido (`eventosPendientes`), en la misma escritura que el cambio de estado, y un despachador que corre dentro de la API lo entrega a cada suscriptor, con su propia cola y reintentos. Garantía: **al menos una vez**; por eso cada suscriptor descarta los `eventoId` que ya procesó. Si un suscriptor falla, se registra y los demás siguen: **quien publicó no se entera**.
+**Cómo se entrega.** Un **bus en el mismo proceso** más una **bandeja de salida** (*transactional outbox*): el evento se guarda dentro del propio pedido (`eventosPendientes`), en la misma escritura que el cambio de estado, y un despachador que corre dentro de la API lo entrega a cada suscriptor, con su propia cola y reintentos. Garantía: **al menos una vez**; por eso cada suscriptor descarta los `eventoId` que ya procesó. Si un suscriptor falla, se registra y los demás siguen: **quien publicó no se entera**.
 
-**Consultas de solo lectura en lugar de leer `pedidos.json`** (CQS, S8). Pedidos pasa a ser el **único dueño** de `pedidos.json` y exporta un puerto de lectura `ConsultaDePedidos` (`deRepartidor(id)`, `entregadosDeRestaurante(id, semana)`, `paraCalificar(id)`). Repartidor, Reportes y Calificaciones lo usan en lugar de leer el archivo, y no pueden escribir pedidos. Un renombre interno se absorbe en un solo lugar (resuelve D-13). `COMISION_PLATAFORMA` sale de `pedidos.service.ts` hacia la configuración de Reportes.
+**Consultas de solo lectura en lugar de leer `pedidos.json`** (CQS). Pedidos pasa a ser el **único dueño** de `pedidos.json` y exporta un puerto de lectura `ConsultaDePedidos` (`deRepartidor(id)`, `entregadosDeRestaurante(id, semana)`, `paraCalificar(id)`). Repartidor, Reportes y Calificaciones lo usan en lugar de leer el archivo, y no pueden escribir pedidos. Un renombre interno se absorbe en un solo lugar (resuelve D-13). `COMISION_PLATAFORMA` sale de `pedidos.service.ts` hacia la configuración de Reportes.
 
 ### 3.4 Contratos con otros sistemas
 
@@ -456,10 +456,10 @@ X-ComidaYa-Signature: sha256=3b8f...a91c
 | Estados públicos propios: `ASIGNADA`, `LISTA_PARA_RECOGER`, `EN_CAMINO`, `ENTREGADA`, `CANCELADA`, traducidos desde los estados internos en un solo `EntregaV1Mapper`. | Los estados internos tal cual (hoy hasta `EN_RUTA`, que no está en ningún lado, D-14). |
 
 **Cómo evoluciona sin romper.**
-1. **Versión en la ruta** (`/v1/`), visible y fácil de probar (la opción que usó Cupo en S8).
+1. **Versión en la ruta** (`/v1/`), visible y fácil de probar.
 2. **Dentro de v1 solo se agregan campos**; nunca se renombra ni se quita uno. Le pedimos a la app que ignore los campos que no conoce (*lector tolerante*).
 3. Un cambio que rompe es una **v2 en paralelo**: la v1 sigue funcionando al menos 6 meses, responde con los encabezados `Deprecation` y `Sunset`, y el cambio se anuncia en un registro de cambios.
-4. **Contrato guiado por el consumidor** (Robinson, S8): la empresa de la app escribe en `contratos/app-repartidores.v1.json` **qué campos usa**; ComidaYa lo verifica en cada build. Si alguien cambia algo que la app usa, el build falla antes de producción. Lo interno, que no se publica en v1, se puede cambiar libremente; un campo ya publicado sigue la regla 2 aunque la empresa no lo haya declarado.
+4. **Contrato guiado por el consumidor** (Robinson): la empresa de la app escribe en `contratos/app-repartidores.v1.json` **qué campos usa**; ComidaYa lo verifica en cada build. Si alguien cambia algo que la app usa, el build falla antes de producción. Lo interno, que no se publica en v1, se puede cambiar libremente; un campo ya publicado sigue la regla 2 aunque la empresa no lo haya declarado.
 5. La ruta actual `/api/repartidor/*` se trata como **v0**: se mantiene con su forma de hoy mientras la empresa migra a v1 (Strangler otra vez) y se retira en la fecha acordada. Ni v0 ni v1 muestran pedidos con el pago pendiente, por verificar o rechazado.
 
 #### Seguimiento del pedido en tiempo real
@@ -549,7 +549,7 @@ sequenceDiagram
 
 **Opciones consideradas.**
 1. **Dejarlo síncrono y envolver el push en `try/catch`.** Arregla INC-07 en una línea, pero el núcleo sigue llamando a todos, la comanda sigue en el camino crítico (INC-15) y el orden cobro→guardar no cambia.
-2. **Bus de eventos en el mismo proceso, sin persistencia** (lo de Cupo en S8). Desacopla, pero si la app se cae entre guardar y avisar, el evento se pierde: para el push es aceptable, para la **comanda** de un pedido pagado no.
+2. **Bus de eventos en el mismo proceso, sin persistencia**. Desacopla, pero si la app se cae entre guardar y avisar, el evento se pierde: para el push es aceptable, para la **comanda** de un pedido pagado no.
 3. **Bus en el mismo proceso + bandeja de salida**: el evento se guarda dentro del pedido, en la misma escritura, y un despachador lo entrega con reintentos y cola de errores por suscriptor. Orden nuevo: guardar `PENDIENTE_DE_PAGO` (y apartar repartidor, stock y cupón) → cobrar → `CONFIRMADO` + evento → `201`.
 4. **Un *broker* externo ya (RabbitMQ o SNS + SQS).** Durabilidad y reintentos listos, pero es infraestructura que operar, y hoy ComidaYa corre en un solo servidor con archivos JSON.
 
